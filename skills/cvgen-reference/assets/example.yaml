@@ -1,0 +1,41 @@
+# Entirely fictional example; replace every fact before using it.
+locale: fr
+basics:
+  name: Camille Exemple
+  email: camille@example.invalid
+  address: Ville fictive, Québec
+  languages: [Français, Anglais]
+professional_profile: |
+  Développeuse backend dans un parcours entièrement fictif.
+  Ce document illustre le format; il ne décrit aucune personne réelle.
+summary:
+  - heading: Développement
+    items: [Python, PostgreSQL, API HTTP]
+experience:
+  - title: Développeuse backend
+    company: Atelier Démo (fictif)
+    location: Québec
+    start: "2023"
+    ongoing: true
+    bullets:
+      - "Implémentation d’une API HTTP pour un catalogue de démonstration."
+      - |-
+        Validation des entrées et tests automatisés.
+        Documentation des erreurs retournées aux clients.
+personal_projects:
+  - name: Carnet de lecture fictif
+    description: Application personnelle de démonstration
+    start: "2024"
+    end: "2025"
+    bullets:
+      - Ajout de filtres et de sauvegardes locales.
+education:
+  - degree: Diplôme fictif
+    field: Informatique
+    institution: Établissement Exemple
+    location: Québec
+    year: "2022"
+sections:
+  - title: Bénévolat
+    paragraphs:
+      - Exemple fictif de participation à un atelier communautaire.
