@@ -1,0 +1,4 @@
+interface:
+  display_name: "Dead Surface Audit"
+  short_description: "Evidence for test-retained surfaces"
+  default_prompt: "Produce evidence about surfaces retained only by tests or undocumented compatibility."
