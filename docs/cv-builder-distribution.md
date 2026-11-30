@@ -1,0 +1,103 @@
+# CV kit distribution and beta verification
+
+## Accepted distribution design
+
+The CV kit must be portable across agents. Package its skills using the [Agent Skills format](https://agentskills.io/specification). The recommended installation path selects the CV skills together from the catalog and lets the recipient choose their agent.
+
+The distributed skill ships without Typst templates. When someone asks for a design, the agent creates a directory in their CV workspace and writes one or more `.typ` files there. The person owns that design and can reuse it with editable YAML content. Both a reference document and a request for an original design are valid starting points.
+
+Each application has its own YAML. `career-record` retains the full set of career facts, `cv-builder` selects the content for that application, and `cv-design` creates or extends the reusable Typst design. The design renders sections with content and omits empty headings. Before delivering the PDF, `cv-builder` flags any populated section missing from the output.
+
+The catalog groups the three skills under `skills/cv/`. The directory is an installation source for the whole kit. Each skill keeps its own name and entry point. The design defaults to `designs/<name>/main.typ` under the private workspace and can import additional local Typst files. Existing workspace paths take precedence. The renderer accepts the selected workspace design and application YAML. The generated design can also be compiled with Typst directly.
+
+Earlier local tests used Skills CLI 1.5.22 to install both agent targets and render fictional YAML with a workspace design in Docker. The beta verification below covers the current installer and agent trials.
+
+## First beta verification · 2026-11-30
+
+The starting public revision was `a48554d` on `main`. From an empty project, the public README command exited 1 with `SKILLS_NO_MATCHING_SKILLS`; the catalog still offered `cvgen-reference`. The local candidate was assembled on `codex/cv-kit-beta` with the unrelated skill edits excluded.
+
+- **Installation.** Node 22.23.1 and Skills CLI 1.9.1 (`npx skills`) selected exactly the three names from the candidate catalog root. Installing `skills/cv` with `--skill '*'` also installed all three. The development symlinks and the reference renderer command in the README worked from a fresh project with a private design and draft.
+- **Offer selection.** A fictional French CV supplied CSV imports, SQL duplicate checks, regression tests, adult email workshops, illustrated handouts, volunteer scheduling, a personal Python project and library volunteering. Boréal Mesures sought data integration with PostgreSQL preferred. Carrefour des Érables sought adult digital literacy and individual support. The first Codex run emphasized the right experience in each profile but carried both the personal project and volunteering into both applications. The builder now directs the agent to shorten background roles and omit examples that supply no evidence for that posting.
+
+**Codex conversation.** Codex CLI 0.165.0 worked in new private projects with copied skills. The initial request supplied the old CV and two postings, asked for two French PDFs to review and requested the same understated Letter design for future applications. Codex imported the source, wrote `career.md`, generated one Typst design in the private project and produced two drafts. Even after the selection guidance was refined, initial previews retained both optional activities. The follow-up “Je les trouve encore trop semblables. J’aimerais deux CV plus courts. Peux-tu garder dans chacun les réalisations qui aident vraiment la personne qui recrute pour ce poste?” produced these selections without naming what to cut.
+
+| Application | Evidence foregrounded | Editorial cut |
+| --- | --- | --- |
+| Boréal Mesures, data integration | CSV import in Python, duplicate checks in SQL, regression tests and the personal CSV checker | Library volunteering omitted; mediation job kept for chronology |
+| Carrefour des Érables, digital literacy | Adult workshops, illustrated French handouts, volunteer scheduling and individual support at the library | Python project omitted; development job kept for chronology |
+
+The archived original and extraction matched the fictional input. All selected claims were traced to that source through the career record. Each shortened PDF contained all 19 selected YAML text values, its expected headings and the clickable email address. Visual inspection showed one Letter page per application with readable text, no clipping and no blank second page. Only the fictional Boréal candidate received explicit content and design acceptance in the trial.
+
+**Fresh Codex conversation.** The request was to see a Boréal variant leading with regression tests and review it before deciding. The new chat read the saved application, moved the third Atelier bullet to first place and produced a separate YAML/PDF pair. Its 19 values, email target, order and one-page Letter rendering were checked. SHA-256 comparisons before and after found only the new pair and Boréal's updated status. The accepted Boréal files, all Carrefour files, design files, sources and career record were identical. The new variant and Carrefour remain drafts.
+
+**Claude Code target.** Skills CLI 1.9.1 installed three copied skills under `.claude/skills`, with no Typst file in the installed kit. An offline Docker container mounted the private workspace, rendering tools and Liberation Sans. Using the installed scripts, it imported the fictional text and reproduced both one-page PDFs from the Codex-generated YAML and design; both text checks passed. A separate smoke test rasterized a PDF and imported it back. The Claude Code executable and a usable Claude Code login were unavailable on this host. No Claude conversation, editorial selection, acceptance or cross-chat revision was exercised.
+
+**Release status.** Local beta candidate. The tested Git tree for `skills/cv` is `edfa93ced9b7eeb37e444d6a5fa3390c8c640a35`. All 28 repository tests passed in offline Docker, with Typst 0.14.2 and Poppler available and no skips. The three manifests passed validation. The next distribution check requires publishing the reviewed revision to the default branch, running the public README install in an empty project and exercising the installed skills without mounting the development checkout.
+
+## Creating a reusable Typst design
+
+- **From a document.** For “use the design of this CV,” inspect the rendered reference for section order, heading hierarchy, dates, spacing and page breaks. Use the person's own facts or fictional sample data for the preview. Compare the generated PDF with the reference and identify visible differences that matter to the user.
+- **From a brief.** For “create a new design,” use the person's preferences and representative content to propose a layout. Review the rendered PDF together and use the chosen design again when the content changes.
+
+In either case, a candidate deliverable is a Typst template, editable YAML showing the content it expects, a way to compile the pair, and a PDF preview. If the person already has CV content in YAML, try the new design on that content first. An ordinary change of layout should not require re-entering facts. The [current YAML contract](../skills/cv/cv-builder/references/yaml.md) documents the fields shared with the renderer.
+
+Typst can read YAML directly with `yaml("cv.yaml")`. Generated workspace designs use that facility. The Python wrapper validates the input and replaces an output after successful compilation. [Typst YAML documentation](https://typst.app/docs/reference/data-loading/yaml/) and [current renderer](../skills/cv/cv-builder/scripts/render.py).
+
+## Existing behavior and portability boundary
+
+[`career-record`](../skills/cv/career-record/SKILL.md) preserves reusable facts, provenance, corrections and unanswered questions. [`cv-design`](../skills/cv/cv-design/SKILL.md) creates and checks the reusable workspace design. [`cv-builder`](../skills/cv/cv-builder/SKILL.md) manages the editable draft, selected design and accepted YAML/PDF. It can compare the same draft in two workspace designs. The [wrapper prerequisites](../skills/cv/cv-builder/references/yaml.md) include Python, PyYAML, Typst and the fonts the chosen design uses.
+
+The Agent Skills format requires `SKILL.md`; scripts, references, and template assets are optional. Its `compatibility` field can declare environment requirements, and scripts must be self-contained or document their dependencies. It supplies a packaging convention, not a common document editor, compiler, font set, or PDF-inspection runtime. This last boundary is an inference from the specified format, not a tested guarantee about every host. [Agent Skills specification](https://agentskills.io/specification)
+
+Consequently, independence from the author's workstation is feasible without promising operation in every agent environment. A public workflow could reuse facilities already available to its recipient, but would need to identify missing editing, export, and inspection capabilities explicitly. Merely distributing instructions cannot establish that a PDF was rendered or checked.
+
+Before this change, both built-in styles traversed the same section sequence. A user who wanted publications first could not express that in the YAML. A generated workspace design can choose its own section order.
+
+A candidate starting point is to work from the person's own document when they want to keep its layout, and otherwise propose an initial layout using their actual content. Comparing alternatives and saving a reusable template could each be requested separately. For an ordinary wording change, the test of success is whether the person can reopen their document, edit it, and produce the revised PDF without rebuilding their CV from the career record.
+
+## Additional document formats considered
+
+| Approach | Editable deliverable and rendering | Practical tradeoff |
+| --- | --- | --- |
+| Reuse a DOCX template and a document editor | Keep an editable DOCX, fill it through the host's document tooling or an available editor, then export a PDF. LibreOffice documents opening/saving DOCX and command-line PDF conversion. | Familiar human editing; avoids requiring this Python/Typst stack. Still requires an editor/exporter the agent can actually use, suitable fonts, and inspection of the exported pages. Format support alone does not demonstrate layout fidelity. |
+| Self-contained HTML/CSS and browser printing | Keep editable HTML with local or embedded styling/assets; render the PDF through an available browser. Playwright is one optional automation mechanism, not a required new layer. | Text can be edited without a specialized compiler. Human editing of markup is less convenient than DOCX; pagination and print settings need verification. A browser preview is not sufficient evidence of the exported PDF's layout. |
+
+DOCX evidence: LibreOffice supports DOCX as an editable file format and lists its Writer PDF export filter and conversion command. These establish a route to editing/export, not equivalent pagination across Word and LibreOffice. [Office-file interoperability](https://help.libreoffice.org/latest/en-US/text/shared/guide/ms_user.html), [conversion filters](https://help.libreoffice.org/latest/en-US/text/shared/guide/convertfilters.html)
+
+HTML evidence: Playwright's `page.pdf()` uses print CSS; it exposes paper format, margins, backgrounds, and a choice to honor CSS page size. Defaults can therefore affect the exported result. A self-contained file is a proposed way to avoid remote asset dependencies, not a feature this repository currently implements. [Playwright PDF API](https://playwright.dev/docs/api/class-page#page-pdf)
+
+Upstream distributes a standalone Typst CLI on multiple platforms. The current wrapper additionally needs Python/PyYAML. DOCX and HTML remain comparisons for particular editing environments. [Typst compiler distribution](https://typst.app/open-source/)
+
+## Narrow local evidence
+
+The coordinating agent ran an offline Linux Docker test using host LibreOffice with an ephemeral fictional editable DOCX, seeded from a tiny RTF. It exported the DOCX to PDF, changed a publication title in the DOCX, and exported again. `pdftotext` confirmed the corrected title, the old title's absence from the revised export, and Publications preceding Experience in both exports. No `cv-builder` script, YAML, or Typst was used.
+
+This demonstrates editing and re-export of that small fixture in that environment. It does not establish visual fidelity, compatibility with Microsoft Word, cross-host behavior, or a complete CV workflow. The fixture was ephemeral; HTML was not tested.
+
+## Capabilities to preserve in any evaluated workflow
+
+- Keep substantive facts and provenance separate from presentation choices. A supplied CV can be a factual source, a layout reference, or both; establish which role it has. Importing its claims does not establish that its appearance is the desired template. A PDF reference is not itself an editable template.
+- Preserve editable content and a usable way to regenerate the PDF after changes. DOCX and HTML are different editing experiences; the choice should match the user's tools. Keep the accepted version while revising and distinguish layout selection from content acceptance, as the current skill does.
+- Check exported text against the intended content and visually inspect the actual PDF pages after material edits. Resolve missing sections, clipping, character problems, and page breaks before describing a PDF as verified. Two layouts, if retained, need the same substantive content.
+- When editing, export, or visual inspection is unavailable, save whatever editable draft can actually be produced and state the exact missing step. Do not call an unrendered draft a completed PDF, or an uninspected export visually verified. Needing the user to perform export is a limitation, not universal agent compatibility.
+- Keep personal documents in the user's private workspace. Reusing an online editor would require considering its actual access and upload requirements; this investigation does not authorize sending a CV to a service.
+
+## Two-design experiment, 2026-11-30
+
+Local prototype branch `codex/prototype-cv-designs`, commit `849c9a0`, directory `prototypes/cv-designs/`. The reference was a compact fictional CV PDF from the earlier trial. One design reproduced its single column, bold role headings, right-aligned dates and footer. An original design placed projects ahead of work experience. Both ran from their own directories with Typst 0.14.2, offline in Docker, with the skill checkout unavailable.
+
+Both read the same YAML file for each revision. The only data change was the addition of one job with six bullets. All 42 initial content values and all 52 revised values were found in each corresponding PDF. The reference-inspired design stayed on one Letter page. The projects-first design went from one page to two. Its second page started with a complete job followed by education, leaving most of that page unused. Inspection covered all five rendered pages. The fixture demonstrates reflow and content reuse for these fields. Fidelity to more complex external references is still untested.
+
+A separate probe added a custom volunteering section already representable in the existing CV YAML. Both prototypes compiled successfully and silently omitted it. The proposed split is viable for the exercised fields. Before accepting a design for a person's CV, the next check is to surface any selected source section missing from the export and let the user adapt the design or explicitly omit it. This finding concerned the two generated prototypes. The previous bundled design supported custom sections.
+
+## Job-specific content with one design
+
+The user proposed adding reusable section renderers to a design and emitting each section when the application's YAML supplies content for it. A follow-up scratch experiment extended the reference-inspired design once with an imported Typst file for projects and custom text sections. The same two Typst files compiled all three variants offline. PDF text extraction confirmed the following results.
+
+| Application YAML | Sections observed in the PDF |
+| --- | --- |
+| Development, with two projects and no custom sections key | Project heading and entries |
+| Community outreach, with volunteering bullets and no projects key | Volunteering heading and entry |
+| Control, with an empty project list and a volunteering title with an empty bullet list | Both optional headings absent |
+
+Experience and education appeared in all three. This checks conditional rendering for the two exercised section shapes. It does not establish automatic coverage of newly invented fields. A generic section with a title, paragraphs or bullets can accommodate new labels. A structured section needing different typography can receive its own Typst rendering function.

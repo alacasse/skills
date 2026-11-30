@@ -1,5 +1,6 @@
 import importlib.util
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -7,7 +8,8 @@ from unittest.mock import patch
 import zipfile
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / "skills/cvgen-reference/scripts/import_cv.py"
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = REPOSITORY_ROOT / "skills/cv/career-record/scripts/import_cv.py"
 spec = importlib.util.spec_from_file_location("cv_import", SCRIPT)
 cv_import = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cv_import)
@@ -116,22 +118,47 @@ class ImportTests(unittest.TestCase):
     def test_public_checkout_cannot_be_workspace(self):
         source = self.source(".txt", b"Engineer")
         with self.assertRaisesRegex(cv_import.ImportFailure, "outside"):
-            cv_import.import_cv(source, SCRIPT.parents[3] / "private-workspace")
+            cv_import.import_cv(source, REPOSITORY_ROOT / "private-workspace")
+
+    def test_symlink_into_public_checkout_cannot_be_workspace(self):
+        source = self.source(".txt", b"Engineer")
+        alias = self.root / "checkout-alias"
+        alias.symlink_to(REPOSITORY_ROOT, target_is_directory=True)
+        with self.assertRaisesRegex(cv_import.ImportFailure, "outside"):
+            cv_import.import_cv(source, alias / "private-workspace")
 
     def test_sources_symlink_is_rejected_before_writing(self):
         source = self.source(".txt", b"Engineer")
         self.workspace.mkdir()
-        (self.workspace / "sources").symlink_to(SCRIPT.parents[3], target_is_directory=True)
+        (self.workspace / "sources").symlink_to(REPOSITORY_ROOT, target_is_directory=True)
         with self.assertRaisesRegex(cv_import.ImportFailure, "symlinks"):
             cv_import.import_cv(source, self.workspace)
 
     def test_workspace_containing_installed_skills_is_allowed(self):
         source = self.source(".txt", b"Engineer")
-        installed_script = self.workspace / ".agents/skills/cvgen-reference/scripts/import_cv.py"
-        with patch.object(cv_import, "__file__", str(installed_script)):
-            original, extracted = cv_import.import_cv(source, self.workspace)
-        self.assertEqual(original.read_text(), "Engineer")
-        self.assertEqual(extracted.read_text(), "Engineer")
+        for runtime in (".agents", ".codex"):
+            with self.subTest(runtime=runtime):
+                workspace = self.workspace / runtime.lstrip(".")
+                workspace.mkdir(parents=True)
+                (workspace / ".git").mkdir()
+                skill = workspace / runtime / "skills/career-record"
+                shutil.copytree(SCRIPT.parents[1], skill)
+                installed_script = skill / "scripts/import_cv.py"
+                result = subprocess.run(
+                    ["python3", str(installed_script), str(source), "--workspace", str(workspace)],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                original, = workspace.glob("sources/*/original.txt")
+                self.assertEqual(original.read_text(), "Engineer")
+                self.assertEqual(original.with_name("extracted.txt").read_text(), "Engineer")
+                rejected = subprocess.run(
+                    ["python3", str(installed_script), str(source), "--workspace", str(skill / "workspace")],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(rejected.returncode, 1)
+                self.assertIn("outside", rejected.stderr)
+                self.assertFalse((skill / "workspace").exists())
 
     def test_cli_reports_failure(self):
         result = subprocess.run(["python3", str(SCRIPT), str(self.root / "missing.txt"), "--workspace", str(self.workspace)], capture_output=True, text=True)

@@ -1,6 +1,7 @@
+#let render(modern-layout: true) = [
 // Shared content traversal: templates change styling, never the selected facts.
-#let cv = json("cv.json")
-#let modern = sys.inputs.at("template", default: "modern") == "modern"
+#let cv = yaml(sys.inputs.at("cv"))
+#let modern = modern-layout
 #let locale = cv.at("locale", default: "en")
 #let fr = locale == "fr"
 #let accent = if modern { rgb("#215C60") } else { rgb("#1A1A1A") }
@@ -92,8 +93,8 @@
 #if modern { v(6pt); line(length: 38mm, stroke: 2.5pt + accent) }
 #if "professional_profile" in cv { section(labels.profile); paragraphs(cv.professional_profile) }
 #if cv.at("summary", default: ()).len() > 0 {
-  section(labels.skills)
-  for group in cv.summary {
+  if cv.summary.any(group => group.items.len() > 0) { section(labels.skills) }
+  for group in cv.summary.filter(group => group.items.len() > 0) {
     if lower(group.heading) != lower(labels.skills) { entry_heading(group.heading) }
     lines(group.items.join(", "))
   }
@@ -125,7 +126,9 @@
   }
 }
 #for extra in cv.at("sections", default: ()) {
-  section(extra.title)
+  if extra.at("paragraphs", default: ()).len() > 0 or extra.at("bullets", default: ()).len() > 0 { section(extra.title) }
   for paragraph in extra.at("paragraphs", default: ()) { paragraphs(paragraph) }
   bullets(extra)
 }
+
+]
