@@ -117,7 +117,11 @@ def import_cv(source, workspace):
     source = Path(source).expanduser().resolve()
     workspace = Path(workspace).expanduser().resolve()
     skill_root = Path(__file__).resolve().parents[1]
-    protected_root = skill_root.parent.parent if skill_root.parent.name == "skills" else skill_root
+    # The catalog has a CV group; agent installations place skills side by side.
+    container = skill_root.parent
+    if container.name == "cv" and container.parent.name == "skills":
+        container = container.parent
+    protected_root = container.parent if container.name == "skills" else skill_root
     if workspace == protected_root or protected_root in workspace.parents:
         raise ImportFailure("Choose a user workspace outside the installed skill directory.")
     extension = source.suffix.lower()
@@ -154,7 +158,7 @@ def main(argv=None):
     except (ImportFailure, OSError) as exc:
         print(f"Import failed: {exc}", file=sys.stderr)
         return 1
-    print(f"Original: {original}\nExtracted text: {extracted}\nReview the extraction before drafting; existing files were preserved.")
+    print(f"Original: {original}\nExtracted text: {extracted}\nReview the extraction before updating the career record; existing files were preserved.")
     return 0
 
 

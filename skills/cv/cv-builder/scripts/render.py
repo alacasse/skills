@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Validate shared CV YAML and render either Typst layout from any working directory."""
+"""Validate CV YAML and compile a workspace-owned Typst design."""
 import argparse
-import json
 import os
 from pathlib import Path
 import shutil
@@ -11,11 +10,9 @@ import sys
 
 import yaml
 
-ASSETS = Path(__file__).resolve().parents[1] / 'assets'
-
 
 def validate(cv):
-    """Reject unrendered fields and ambiguous dates instead of silently losing facts."""
+    """Reject unsupported fields and ambiguous dates instead of silently losing facts."""
     def fields(value, allowed, path, required=()):
         if not isinstance(value, dict):
             raise ValueError(f'{path}: expected mapping')
@@ -63,10 +60,6 @@ def validate(cv):
                     strings(value, f'{path}.{key}')
                 else:
                     string(value, f'{path}.{key}')
-            if section == 'summary' and not entry['items']:
-                raise ValueError(f'{path}: skills group must contain at least one item')
-            if section == 'sections' and not (entry.get('paragraphs') or entry.get('bullets')):
-                raise ValueError(f'{path}: section must contain paragraphs or bullets')
             if entry.get('ongoing') and 'end' in entry:
                 raise ValueError(f'{path}: ongoing and end are mutually exclusive')
     return cv
@@ -75,26 +68,41 @@ def validate(cv):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cv', required=True, type=Path)
-    parser.add_argument('--template', choices=['modern', 'classic'], required=True)
+    parser.add_argument('--workspace', required=True, type=Path)
+    parser.add_argument('--design', required=True, type=Path)
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--paper', choices=['letter', 'a4'], default='letter')
     args = parser.parse_args(argv)
     try:
         source, output = args.cv.resolve(), args.output.resolve()
+        workspace, design = args.workspace.resolve(), args.design.resolve()
+        if not workspace.is_dir():
+            raise ValueError('workspace must be an existing directory')
+        if not design.is_file() or not design.is_relative_to(workspace):
+            raise ValueError('design must be a file inside the workspace')
+        if not source.is_relative_to(workspace):
+            raise ValueError('CV must be inside the workspace')
+        if output == design or (output.exists() and design.samefile(output)):
+            raise ValueError('output must not overwrite the design')
+        # Dedicated design directories contain imports, fonts, and image assets.
+        # A root-level entry point must still permit normal workspace previews.
+        if design.parent != workspace and output.is_relative_to(design.parent):
+            raise ValueError('output must not overwrite or create design resources')
         if source == output or (output.exists() and source.samefile(output)):
             raise ValueError('output must not overwrite the input CV')
         if output.suffix.lower() != '.pdf':
             raise ValueError('output must have a .pdf extension')
-        cv = validate(yaml.safe_load(source.read_text(encoding='utf-8')))
+        source_data = source.read_bytes()
+        validate(yaml.safe_load(source_data.decode('utf-8')))
         if not shutil.which('typst'):
             raise ValueError('Typst CLI is required; install it and add typst to PATH')
         if not output.parent.is_dir():
             raise ValueError('output parent directory must already exist')
-        with tempfile.TemporaryDirectory(prefix='cvgen-render-') as temp:
+        with tempfile.TemporaryDirectory(prefix='cv-render-') as temp:
             root = Path(temp)
-            shutil.copyfile(ASSETS / 'render.typ', root / 'render.typ')
-            (root / 'cv.json').write_text(json.dumps(cv, ensure_ascii=False), encoding='utf-8')
-            subprocess.run(['typst', 'compile', '--root', str(root), '--input', f'template={args.template}', '--input', f'paper={args.paper}', str(root / 'render.typ'), str(root / 'output.pdf')], check=True)
+            subprocess.run(['typst', 'compile', '--root', str(workspace), '--input', f'cv=/{source.relative_to(workspace).as_posix()}', '--input', f'paper={args.paper}', str(design), str(root / 'output.pdf')], check=True)
+            if source.read_bytes() != source_data:
+                raise ValueError('CV changed during compilation; render again')
             # Stage on the destination filesystem so os.replace is atomic.
             staged = None
             try:

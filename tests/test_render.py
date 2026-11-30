@@ -6,10 +6,20 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / 'skills/cvgen-reference/scripts/render.py'
-EXAMPLE = ROOT / 'skills/cvgen-reference/assets/example.yaml'
+SCRIPT = ROOT / 'skills/cv/cv-builder/scripts/render.py'
+EXAMPLE = ROOT / 'skills/cv/cv-builder/assets/example.yaml'
+DESIGNS = ROOT / 'tests/fixtures/workspace-design'
+
+
+def prepare(root, layout='modern'):
+    designs = root / 'designs'
+    if not designs.exists():
+        shutil.copytree(DESIGNS, designs)
+    return ['--workspace', str(root), '--design', str(designs / f'{layout}.typ')]
+
 spec = importlib.util.spec_from_file_location('cvgen_render', SCRIPT)
 render = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(render)
@@ -21,8 +31,6 @@ class ContractTests(unittest.TestCase):
             {'basics': {'name': 'A'}, 'experience': [{'title': 'T', 'company': 'C', 'ongoing': True, 'end': '2025'}]},
             {'basics': {'name': 'A', 'unrecognized': 'fact'}},
             {'basics': {'name': 'A'}, 'education': [{'degree': 'D', 'institution': 'I', 'year': 2024}]},
-            {'basics': {'name': 'A'}, 'summary': [{'heading': 'Empty', 'items': []}]},
-            {'basics': {'name': 'A'}, 'sections': [{'title': 'Empty'}]},
         ]
         for cv in cases:
             with self.subTest(cv=cv), self.assertRaises(ValueError):
@@ -33,8 +41,80 @@ class ContractTests(unittest.TestCase):
             source = Path(temp) / 'cv.yaml'
             shutil.copyfile(EXAMPLE, source)
             original = source.read_bytes()
-            self.assertEqual(render.main(['--cv', str(source), '--template', 'modern', '--output', str(source)]), 1)
+            self.assertEqual(render.main(prepare(Path(temp)) + ['--cv', str(source), '--output', str(source)]), 1)
             self.assertEqual(source.read_bytes(), original)
+
+    def test_empty_optional_sections_are_valid(self):
+        cv = {'basics': {'name': 'A'}, 'summary': [{'heading': 'Empty', 'items': []}],
+              'sections': [{'title': 'Empty'}]}
+        self.assertEqual(render.validate(cv), cv)
+
+    def test_design_resources_and_hardlinked_input_are_preserved(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / 'cv.yaml'
+            shutil.copyfile(EXAMPLE, source)
+            args = prepare(root) + ['--cv', str(source)]
+            resource = root / 'designs/font.pdf'
+            resource.write_bytes(b'resource')
+            alias = root / 'input-alias.pdf'
+            alias.hardlink_to(source)
+            for target in (resource, alias, root / 'designs/modern.typ'):
+                original = target.read_bytes()
+                self.assertEqual(render.main(args + ['--output', str(target)]), 1)
+                self.assertEqual(target.read_bytes(), original)
+
+    def test_compile_failure_does_not_replace_existing_pdf(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / 'cv.yaml'
+            shutil.copyfile(EXAMPLE, source)
+            output = root / 'preview.pdf'
+            output.write_bytes(b'original PDF')
+            with mock.patch.object(render.shutil, 'which', return_value='/typst'), \
+                 mock.patch.object(render.subprocess, 'run', side_effect=subprocess.CalledProcessError(1, 'typst')):
+                self.assertEqual(render.main(prepare(root) + ['--cv', str(source), '--output', str(output)]), 1)
+            self.assertEqual(output.read_bytes(), b'original PDF')
+            self.assertEqual(list(root.glob('.cv-render-*')), [])
+            self.assertEqual(list(root.glob('.cvgen-*')), [])
+
+    def test_cv_changed_during_compile_does_not_publish_pdf(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / 'cv.yaml'
+            source.write_text('basics: {name: Before}\n')
+            output = root / 'preview.pdf'
+            output.write_bytes(b'original PDF')
+            def compile_changed(command, **kwargs):
+                source.write_text('basics: {name: After}\n')
+                Path(command[-1]).write_bytes(b'%PDF-new')
+            with mock.patch.object(render.shutil, 'which', return_value='/typst'), \
+                 mock.patch.object(render.subprocess, 'run', side_effect=compile_changed):
+                self.assertEqual(render.main(prepare(root) + ['--cv', str(source), '--output', str(output)]), 1)
+            self.assertEqual(output.read_bytes(), b'original PDF')
+
+    @unittest.skipUnless(shutil.which('typst') and shutil.which('pdftotext'), 'Typst and Poppler required')
+    def test_custom_design_imports_root_inputs_relative_paths_and_rerender(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / 'cv.yaml').write_text('basics: {name: CustomName}\nsections: [{title: EmptyHeading}]\n')
+            (root / 'main.typ').write_text('#import "helpers.typ": show-name\n'
+                                         '#let cv = yaml(sys.inputs.at("cv"))\n'
+                                         '#set page(paper: if sys.inputs.at("paper") == "a4" {"a4"} else {"us-letter"})\n'
+                                         '#show-name(cv.basics.name)\n#read("/marker.txt")\n')
+            (root / 'helpers.typ').write_text('#let show-name(name) = [Imported: #name]\n')
+            (root / 'marker.txt').write_text('WorkspaceResource')
+            command = [sys.executable, str(SCRIPT), '--workspace', '.', '--design', 'main.typ',
+                       '--cv', 'cv.yaml', '--output', 'preview.pdf', '--paper', 'a4']
+            for _ in range(2):
+                subprocess.run(command, cwd=root, check=True, capture_output=True)
+            text = subprocess.check_output(['pdftotext', str(root / 'preview.pdf'), '-'], text=True)
+            self.assertIn('Imported: CustomName', text)
+            self.assertIn('WorkspaceResource', text)
+            self.assertNotIn('EmptyHeading', text)
+            if shutil.which('pdfinfo'):
+                info = subprocess.check_output(['pdfinfo', str(root / 'preview.pdf')], text=True)
+                self.assertIn('A4', info)
 
     @unittest.skipUnless(shutil.which('typst') and shutil.which('pdftotext'), 'Typst and Poppler required')
     def test_layouts_retain_all_facts_and_optional_unknown_dates(self):
@@ -50,7 +130,7 @@ class ContractTests(unittest.TestCase):
             texts = []
             for layout in ('modern', 'classic'):
                 output = root / f'{layout}.pdf'
-                subprocess.run([sys.executable, str(SCRIPT), '--cv', str(source), '--template', layout, '--output', str(output)], cwd=temp, check=True, capture_output=True)
+                subprocess.run([sys.executable, str(SCRIPT)] + prepare(root, layout) + ['--cv', str(source), '--output', str(output)], cwd=temp, check=True, capture_output=True)
                 texts.append(subprocess.check_output(['pdftotext', str(output), '-'], text=True))
             def facts(value):
                 if isinstance(value, dict):
@@ -74,7 +154,7 @@ class ContractTests(unittest.TestCase):
             cv = root / 'cv.yaml'
             cv.write_text('basics:\n  name: Example\nsummary:\n  - heading: Skills\n    items: [Editing]\nexperience:\n  - title: Developer\n    company: Fiction\n    ongoing: true\n')
             pdf = root / 'cv.pdf'
-            self.assertEqual(render.main(['--cv', str(cv), '--template', 'classic', '--output', str(pdf)]), 0)
+            self.assertEqual(render.main(prepare(root, 'classic') + ['--cv', str(cv), '--output', str(pdf)]), 0)
             text = subprocess.check_output(['pdftotext', str(pdf), '-'], text=True)
             self.assertNotIn('Date unknown', text)
             self.assertIn('Present', text)
@@ -82,7 +162,7 @@ class ContractTests(unittest.TestCase):
             self.assertIn('Editing', text)
 
     @unittest.skipUnless(shutil.which('typst'), 'Typst required')
-    def test_script_symlink_resolves_packaged_assets(self):
+    def test_script_symlink_uses_workspace_design(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             link = root / 'render-link.py'
@@ -90,7 +170,9 @@ class ContractTests(unittest.TestCase):
                 link.symlink_to(SCRIPT)
             except OSError:
                 self.skipTest('Symlink creation unavailable')
-            result = subprocess.run([sys.executable, str(link), '--cv', str(EXAMPLE), '--template', 'modern', '--output', str(root / 'cv.pdf')], cwd=temp, capture_output=True)
+            source = root / 'cv.yaml'
+            shutil.copyfile(EXAMPLE, source)
+            result = subprocess.run([sys.executable, str(link)] + prepare(root) + ['--cv', str(source), '--output', str(root / 'cv.pdf')], cwd=temp, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stderr.decode())
             self.assertTrue((root / 'cv.pdf').read_bytes().startswith(b'%PDF'))
 
