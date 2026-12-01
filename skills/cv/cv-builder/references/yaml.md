@@ -17,9 +17,22 @@ All path arguments are absolute or relative to the invocation's working
 directory, including when the script is invoked through a symlink. Keep the
 YAML, design, imported Typst modules and local assets inside `--workspace`, the
 Typst compilation root. The output must end in `.pdf` (case-insensitive) and
-its parent directory must exist. Keep previews outside a dedicated design directory. The renderer validates YAML and replaces an
-existing output only after successful compilation. Use a separate preview to
-preserve an accepted PDF until review. Input/output collisions are rejected.
+its parent directory must exist. The renderer validates YAML and replaces the output
+after a successful compile. Input/output collisions are rejected.
+
+## Preview and accepted paths
+
+Keep the preview in the application directory when using `designs/<name>/main.typ`.
+The renderer protects the whole directory tree containing the entry point when
+that directory is below the workspace root. If an existing design sits beside
+`draft.yaml`, keep both in place. Create a separate preview directory outside
+that tree within the private workspace, such as `previews/<employer>/<role>/`,
+and record the candidate PDF path in the application status.
+
+Use a candidate path distinct from accepted files and design assets. After
+approval, copy the reviewed YAML and PDF to the application's accepted paths.
+If a destination is also a design resource or links to one, keep that resource
+and record a distinct accepted output path before copying.
 
 ## Workspace design interface
 
@@ -39,7 +52,8 @@ compile cannot detect such omissions.
 ## Fields
 
 Only `basics.name` is required. Omit unused optional fields and sections rather
-than providing null or empty strings. Unknown fields are rejected so a misspelled
+than providing null or empty strings. This is the closed contract used by the
+builder renderer, not a restriction on standalone `cv-design` YAML. Unknown fields are rejected so a misspelled
 or unsupported field cannot silently disappear. Text fields require non-empty
 strings. Quote years and dates in YAML. Use a boolean for `ongoing`.
 Lists may be empty. Omit a skills group heading when its items are empty. A custom `sections` entry may have empty or omitted paragraph/bullet lists;
@@ -73,8 +87,12 @@ from the PDF. Keep unresolved date questions in `career.md` instead of publishin
 placeholders. `ongoing: false` does not invent an end date. Education shows its
 literal `year`, or no date when omitted.
 
-This intentionally small public schema is not a compatibility promise for
-private CVGen YAML. Migrate unsupported fields explicitly and inspect the PDF;
-do not delete facts merely to satisfy validation. The renderer validates shape,
-not the truth of claims. Optional custom sections preserve supported facts
-without adding experience or qualifications.
+When importing another schema, identify any unsupported fields and preserve
+their content and original structure in the source; create a separate compatible
+draft when conversion is needed. For example, map a structured `publications`
+list to `sections` with a Publications title and complete paragraph/bullet strings
+for the selected entries. Extend the design to render that supported section;
+adding a top-level `publications` renderer alone will still fail validation.
+If the supported structure cannot preserve the selected meaning, resolve the
+representation before rendering or ask about an intentional omission. Validation
+checks the field structure. Inspect the rendered PDF to confirm the selected content appears.

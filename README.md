@@ -34,6 +34,8 @@ In your private working folder, describe the task in your own words:
 - “Here is an older CV. Add any missing experience to my career record.” You can also add a project or correct a date through conversation.
 - “I like the layout of this document. Make a reusable CV design from it.” You can also describe an original design or compare two designs using the same CV.
 - “Use my design and highlight my relevant projects for this job.” Each application has its own YAML.
+- “Use profile A, the first two bullets from B, and the last one from A.” The builder saves your choice with the application and shows you the assembled CV for review.
+- “For future French CVs in this tool, keep using the writer behind profile B.” That writer produces the alternatives on later applications. After a month, or when a new relevant model version becomes visible, the builder can offer another comparison.
 - “Voici mon ancien CV. Fais-moi un nouveau CV à partir de ça.” With the kit installed, one request covers import, drafting and layout selection. If you have no CV yet, start with an interview, one question at a time.
 
 Bring a text-based PDF, a Word DOCX, a UTF-8 Markdown or text file, or paste the text. The originals and extracted text live under `sources/`; the reusable facts and corrections live in `career.md`. You can stop after updating that record.

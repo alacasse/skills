@@ -40,13 +40,20 @@ authorize uploading personal documents to an external service.
 When working with `cv-builder`, use its available YAML contract and examples as
 the shared content interface. Discover those resources through the installed
 skill or the supplied project, rather than assuming sibling installation paths.
+This contract is closed: represent selected content using its supported fields,
+including `sections` for publications or other custom content; adding a renderer
+does not make a new top-level field valid in `cv-builder`. Preserve the source
+structure and facts when mapping to a separate builder-compatible draft.
 Use the application's existing YAML first. `cv-builder` owns selection and
 editorial acceptance; `career-record`, when available, owns reusable career facts
 and provenance. This skill owns layout and rendering support. Layout approval
 does not establish acceptance of the CV's claims.
 
-When used alone, inspect the supplied YAML and preserve its facts. If there is no
-content yet, this fictional starting point is enough to exercise the design:
+When used alone, preserve the supplied YAML structure and facts, including custom
+structured fields such as a `publications` list. Extend the local design to render
+them and compile directly with Typst; the builder validator is not a requirement
+for a standalone design. If there is no content yet, this fictional starting
+point is enough to exercise the design:
 
 ```yaml
 locale: en
