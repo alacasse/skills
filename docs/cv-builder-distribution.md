@@ -12,6 +12,26 @@ The catalog groups the three skills under `skills/cv/`. The directory is an inst
 
 Earlier local tests used Skills CLI 1.5.22 to install both agent targets and render fictional YAML with a workspace design in Docker. The beta verification below covers the current installer and agent trials.
 
+## Design decision for CV drafting · 2026-12-01
+
+For each application, the proposed workflow gives the user several drafts based on the same posting and career facts. The coordinating agent discovers which writers or models the current tool can call. The distributed skill can describe the task without naming a preferred provider or model. A reviewer may check each draft against the sources and flag factual errors for correction before the user sees it.
+
+The user can choose a whole version or select passages across versions. The coordinator assembles the selections, smooths the transitions, and shows the complete CV for acceptance. Record the selections with the application and include the user's reason when they give one. An earlier selection still leaves the user a choice of versions on the next application. Save a preference for future applications when the user asks for it to apply again.
+
+The local [cv-builder skill](../skills/cv/cv-builder/SKILL.md) now implements this workflow for job CVs. It uses the application’s existing status file for passage selections. The role of cover letters remains open. Verification of the new workflow began in Codex. A live Claude Code trial remains pending.
+
+In the Atelier Accord trial, a fresh Codex coordinator selected two model options exposed by its host and obtained two drafts. Two separate agents checked the drafts against the sources. Both versions chose the same three examples. The clearest editorial difference was whether to explain what prompted the change to the rental forms. The user selected profile A and bullets B1, B2 and A3 for this application. The saved draft reproduced those four passages verbatim and in order. The assembled draft awaits user review. That prototype did not exercise resumption. The temporary local evidence is in `/tmp/prototype-cv-codex-FNmk2EnW/`, including `selection.md` and `brouillon.md`.
+
+For the local skill trial, two native Codex writers drafted a French CV for the fictional Ludothèque du Parc from the same posting and career record. After independent factual review, the coordinator saved two labeled versions and their previews in the private application directory. A second coordinator started with fresh context and an explicit test request for profile A and bullets B1, B2 and A3. The resulting draft YAML matched those passages exactly and retained their order. All four passages appeared in the one-page PDF. The saved alternatives remained byte-identical. The application recorded the selection and pending content review, and the project acquired no cross-application preference. Temporary trial workspace: `/tmp/cv-builder-selection-ftkIY78M/`.
+
+### Writer reuse and retest
+
+The [local drafting instructions](../skills/cv/cv-builder/SKILL.md#offer-wording-for-a-job-application) now distinguish choosing passages for a job from choosing a writer for future applications. A preferred writer supplies the wording variants between comparisons. At the start of a new application, the builder offers a comparison after one calendar month or an observable change to the relevant model options. The user's choice determines whether a retest runs and whether to replace the preferred writer.
+
+**Local verification, December 1.** Two fresh Codex sessions used the same fictional French job and preferred writer. With a November 30 comparison, one writer produced both profiles and a separate reader checked them. With a November 1 comparison, the coordinator offered a retest before drafting and kept the preferred writer as the default. A third session used a fixture with a complete, older catalog and a comparison dated the day before. It offered an early retest when a new model identifier was visible, without inferring a change behind an existing alias.
+
+In a separate resumption trial, the user selected an older bullet that said two recruits after correcting the career record to one. The draft YAML and its PDF used the corrected count. The original labeled bullet, accepted files and design retained their checksums. A Typst trial also rendered structured publications standalone and the corresponding builder `sections` entry in both the usual design layout and a job with a co-located design. In the latter, the preview was rendered outside the design directory before copying to the accepted path.
+
 ## First beta verification · 2026-11-30
 
 The starting public revision was `a48554d` on `main`. From an empty project, the public README command exited 1 with `SKILLS_NO_MATCHING_SKILLS`; the catalog still offered `cvgen-reference`. The local candidate was assembled on `codex/cv-kit-beta` with the unrelated skill edits excluded.
