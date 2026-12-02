@@ -54,6 +54,41 @@ def test_empty_optional_sections_are_valid():
     assert render.validate(cv) == cv
 
 
+@pytest.mark.parametrize('locale', ['en', 'fr', 'es', 'fr-CA', 'pt-BR', 'zh-Hant-TW', 'ES-mx'])
+def test_language_tags_are_preserved(locale):
+    cv = {'locale': locale, 'basics': {'name': 'A'}}
+    assert render.validate(cv)['locale'] == locale
+
+
+@pytest.mark.parametrize('locale', [None, 123, True, [], '', ' ', 'en_US', 'fr-', '-fr', 'es--MX', 'e', 'englishlong', 'fr CA', 'éé'])
+def test_malformed_locales_are_rejected(locale):
+    with pytest.raises(ValueError, match='locale: expected a language tag'):
+        render.validate({'locale': locale, 'basics': {'name': 'A'}})
+
+
+@pytest.mark.skipif(not (shutil.which('typst') and shutil.which('pdftotext')), reason='Typst and Poppler required')
+@pytest.mark.parametrize(('locale', 'label'), [('en', 'Present'), ('fr-CA', 'En cours'), ('es-MX', 'Actualidad')])
+def test_design_owns_localized_labels(locale, label, tmp_path):
+    source = tmp_path / 'cv.yaml'
+    source.write_text(f'locale: {locale}\nbasics: {{name: Ejemplo}}\nexperience:\n  - title: Desarrollador\n    company: Ficción\n    ongoing: true\n')
+    output = tmp_path / 'preview.pdf'
+    assert render.main(prepare(tmp_path) + ['--cv', str(source), '--output', str(output)]) == 0
+    text = subprocess.check_output(['pdftotext', str(output), '-'], text=True)
+    assert label in text
+    assert 'Desarrollador' in text
+
+
+@pytest.mark.skipif(not shutil.which('typst'), reason='Typst required')
+def test_design_rejects_unsupported_locale_without_replacing_pdf(tmp_path, capfd):
+    source = tmp_path / 'cv.yaml'
+    source.write_text('locale: de-DE\nbasics: {name: Beispiel}\n')
+    output = tmp_path / 'preview.pdf'
+    output.write_bytes(b'accepted PDF')
+    assert render.main(prepare(tmp_path) + ['--cv', str(source), '--output', str(output)]) == 1
+    assert 'Unsupported locale: de-de' in capfd.readouterr().err
+    assert output.read_bytes() == b'accepted PDF'
+
+
 def test_design_resources_and_hardlinked_input_are_preserved(tmp_path):
     source = tmp_path / 'cv.yaml'
     shutil.copyfile(EXAMPLE, source)

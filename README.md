@@ -43,6 +43,7 @@ In your private working folder, describe the task in your own words:
 
 - “Voici l’offre d’emploi. Fais-moi un CV et une lettre de présentation.” Paste the posting, attach it, or give its URL. The builder runs `job-research` against your career record, uses the findings to tailor the CV, and delivers a checked PDF preview, editable YAML and the requested letter. Ask for just the CV to receive it on its own. You can add the letter later in the same application.
 - “Review my CV and cover letter before I send them.” Use `application-review` for findings and suggested fixes. When available, the builder asks a fresh, independent reviewer to run it on the draft before delivery.
+- “Prépare mon CV en français et en anglais, et la lettre en anglais seulement.” You receive an editable CV and PDF preview in each requested language, plus one English letter. You can also ask for another language edition of an existing CV.
 - “Here is an older CV. Add any missing experience to my career record.” You can also add a project or correct a date through conversation.
 - “I like the layout of this document. Make a reusable CV design from it.” You can also describe an original design or compare two designs using the same CV.
 - “Use my design and highlight my relevant projects for this job.” Each application has its own YAML.

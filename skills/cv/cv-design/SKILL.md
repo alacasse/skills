@@ -104,7 +104,11 @@ allow content to reflow rather than assuming a fixed job count or page count.
 
 Preserve the precision of display dates: years, months and exact days remain as
 supplied. Follow the shared contract when present for ongoing entries, lone
-start/end dates and localized labels. Preserve clickable contact and project
+start/end dates and localized labels. Use the YAML locale for every label the
+design supplies, including headings and date prefixes. Extend an existing design
+for a newly requested language while preserving the editions it already renders.
+Check a rendered example for each requested language, including glyphs and text
+direction where relevant. Preserve clickable contact and project
 links and their visible text. Choose available fonts and report substitutions
 that affect the requested appearance.
 

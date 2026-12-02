@@ -6,9 +6,13 @@ The CV kit must be portable across agents. Package its skills using the [Agent S
 
 The distributed skill ships without Typst templates. When someone asks for a design, the agent creates a directory in their CV workspace and writes one or more `.typ` files there. The person owns that design and can reuse it with editable YAML content. Both a reference document and a request for an original design are valid starting points.
 
-Each application has its own YAML. `career-record` retains the full set of career facts, `cv-builder` selects the content for that application, and `cv-design` creates or extends the reusable Typst design. The design renders sections with content and omits empty headings. Before delivering the PDF, `cv-builder` flags any populated section missing from the output.
+Each application has its own content, with a separate YAML and PDF for each requested CV language. The user can request different languages for the CV and cover letter. The [builder](../skills/cv/cv-builder/SKILL.md#resume-or-choose-the-application) tracks the editions in the same application. `career-record` retains the full set of career facts, `cv-builder` selects the content for that application, and `cv-design` creates or extends the reusable Typst design. The design renders sections with content and omits empty headings. Before delivering the PDF, `cv-builder` flags any populated section missing from the output.
 
 The [job research skill](job-research-skill.md) saves sourced findings for writers before experience selection. The catalog groups the five skills under `skills/cv/`. The directory is an installation source for the whole kit. Each skill keeps its own name and entry point. The design defaults to `designs/<name>/main.typ` under the private workspace and can import additional local Typst files. Existing workspace paths take precedence. The renderer accepts the selected workspace design and application YAML. The generated design can also be compiled with Typst directly.
+
+## Document languages · 2026-12-02
+
+In fresh Codex trials with a fictional career record, a request in French for an English reference CV produced an English PDF. A request for both languages produced two editable CVs and two PDFs with the same facts and localized headings and dates. A separate workspace started with an accepted English edition. After adding a French draft, the English YAML and PDF retained their original hashes. These trials used a short reference CV and a workspace-owned Typst design. The [YAML contract](../skills/cv/cv-builder/references/yaml.md#fields) describes the language tag and the design's responsibility for localized labels.
 
 ## Independent application review · 2026-12-02
 

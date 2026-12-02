@@ -1,7 +1,11 @@
 // Synthetic contract fixture: plain typography and configurable section order.
 #let render(order: ()) = {
   let cv = yaml(sys.inputs.at("cv"))
-  let fr = cv.at("locale", default: "en") == "fr"
+  let locale = lower(cv.at("locale", default: "en"))
+  // This fixture explicitly supports regional variants of these languages.
+  let language = locale.split("-").first()
+  let ongoing-labels = (en: "Present", fr: "En cours", es: "Actualidad")
+  assert(language in ongoing-labels, message: "Unsupported locale: " + locale)
   set page(paper: if sys.inputs.at("paper", default: "letter") == "a4" { "a4" } else { "us-letter" })
   set text(size: 10pt)
   let lines(value) = {
@@ -20,7 +24,7 @@
   let dates(entry) = {
     let values = ("start", "end", "year").filter(key => key in entry).map(key => entry.at(key))
     if entry.at("ongoing", default: false) {
-      values.push(if fr { "En cours" } else { "Present" })
+      values.push(ongoing-labels.at(language))
     }
     values.join(" / ")
   }

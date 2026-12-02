@@ -3,6 +3,7 @@
 import argparse
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -31,8 +32,9 @@ def validate(cv):
         for item in value:
             string(item, path)
     fields(cv, ['locale', 'basics', 'professional_profile', 'summary', 'experience', 'personal_projects', 'education', 'sections'], 'cv', ['basics'])
-    if cv.get('locale', 'en') not in ('en', 'fr'):
-        raise ValueError('locale: expected en or fr')
+    locale = cv.get('locale', 'en')
+    if not isinstance(locale, str) or not re.fullmatch(r'[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*', locale):
+        raise ValueError('locale: expected a language tag such as en, fr-CA, es or zh-Hant-TW')
     fields(cv['basics'], ['name', 'email', 'phone', 'address', 'linkedin', 'github', 'website', 'languages'], 'basics', ['name'])
     for key, value in cv['basics'].items():
         (strings if key == 'languages' else string)(value, f'basics.{key}')

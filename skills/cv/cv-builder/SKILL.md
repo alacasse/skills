@@ -5,7 +5,9 @@ description: Turn a job posting into a tailored CV and, when requested, a cover 
 
 # Build a CV
 
-Work in the user's language in their private workspace. If the current folder is the toolkit checkout, ask where to keep their files. Keep personal material out of the toolkit and public examples. Do not publish, commit, or send it as part of this workflow.
+Converse in the user's language. Write each CV or letter in the language the user requests for that document, even when the conversation, posting or source CV uses another language. For a new document with no language specified, use the language of the request. When revising an existing document, keep its language unless the user asks to change it.
+
+Work in the user's private workspace. If the current folder is the toolkit checkout, ask where to keep their files. Keep personal material out of the toolkit and public examples. Do not publish, commit, or send it as part of this workflow.
 
 For “Voici une offre, fais-moi un CV”, coordinate the application through a checked CV preview. Add a complete letter when requested, in the same turn or later. The user supplies the posting once. Run the companion skills at the steps below and continue here with their results.
 
@@ -18,6 +20,10 @@ Read `career.md`, the relevant `reference/` or application files, and their `sta
 On resumption, reconcile the draft and any presented versions with the latest explicit facts and corrections in `career.md`, for either a reference or a job CV. Carry confirmed corrections into the editable draft and explain the changed wording; keep earlier labeled passages and accepted files intact. A correction that supersedes an earlier claim is resolved evidence, not a question to ask again. Keep genuinely unresolved contradictions open and clarify those that affect the requested CV.
 
 Use `reference/draft.yaml`, `reference/status.md` and `reference/cv.yaml`/`cv.pdf` for a reusable reference CV. For a job, keep its own YAML, status and PDF under `jobs/<employer>/<role>/`, following existing workspace conventions. Record which design renders that candidate.
+
+Set the YAML `locale` to the language of each CV. Use a language tag such as `fr` or `en` when the user asks for that language generally. Use a regional tag when requested or already selected for that edition.
+
+When multiple languages are requested, deliver each requested document in all the languages specified for it. Share the evidence, research and selected facts. Give each CV edition its own YAML and PDF. Keep existing paths for an established edition. Use distinct paths for new editions, such as `en/draft.yaml` and `en/preview.pdf` under the application or reference directory. Keep letters, wording alternatives and accepted files distinct by language too. Track paths, selections, reviews and acceptance by document and language in the existing status. Adding an edition preserves earlier files and their acceptance.
 
 When importing a document or recalling experience, use the installed `career-record` skill in the same workspace, then continue here as soon as facts support a draft. Establish whether a supplied CV is a factual source, a layout reference, or both. If a companion skill is unavailable, describe that missing capability and continue with facts or designs already available.
 
@@ -49,7 +55,7 @@ If the request includes a letter, [draft and check the letter](references/cover-
 
 ## Offer wording for a job application
 
-For each new application, offer at least two versions of the tailored content. Give the writers the same selected base and evidence. Focus alternatives on the passages that need tailoring and present shared text once. On resumption, use the versions already shown. Apply a specific revision directly unless the user asks for alternatives.
+For each new application, offer at least two wording options for the tailored content in each requested CV language. Give the writers the same selected base and evidence and specify the language of their drafts. Focus alternatives on the passages that need tailoring and present shared text once. On resumption, use the versions already shown. Apply a specific revision directly unless the user asks for alternatives.
 
 Before drafting, read the private workspace's existing editorial preferences file (default `redaction.md` at its root). Use the entry for this tool and the requested kind and language of CV. Respect the user's stated scope for other writing preferences.
 
@@ -83,7 +89,7 @@ python3 scripts/render.py --workspace WORKSPACE --design WORKSPACE/designs/selec
 
 Every path is absolute or relative to the invocation's working directory. Replace the reference paths with the job's draft and preview for an application. Render to a candidate path while accepted files exist. Follow [the preview and accepted path workflow](references/yaml.md#preview-and-accepted-paths) when choosing output and copy destinations, including when `main.typ` is beside the application YAML.
 
-Compare extracted PDF text with every selected substantive section and populated field, including custom sections, dates, contact details and link text; check hyperlink targets too. Compilation and schema validation alone do not establish content coverage. Flag any populated selected content absent from the PDF and resolve it by fixing the design or obtaining an explicit editorial omission. Omitted or empty optional sections must have no heading.
+For each requested edition, check the wording, section headings and date labels in the rendered document against its requested language. Extend the workspace design through `cv-design` if it lacks those labels. Compare extracted PDF text with every selected substantive section and populated field, including custom sections, dates, contact details and link text; check hyperlink targets too. Compilation and schema validation alone do not establish content coverage. Flag any populated selected content absent from the PDF and resolve it by fixing the design or obtaining an explicit editorial omission. Omitted or empty optional sections must have no heading.
 
 Inspect the actual PDF pages for clipping, broken characters, awkward breaks and pagination. Fix and rerender before presenting a checked preview. When comparing layouts, explain the differences visible in the previews. If rendering, text extraction or visual inspection is unavailable, save the editable work and state the exact unchecked step; do not describe it as verified.
 

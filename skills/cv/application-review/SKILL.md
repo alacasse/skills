@@ -5,7 +5,7 @@ description: Give an independent, read-only editorial review of a job CV, a cove
 
 # Review an application
 
-Review the requested documents in the candidate's language. The candidate retains acceptance; a favorable review is a recommendation, not permission to send or publish the application. Keep the application files unchanged and return findings to the caller.
+Give feedback in the candidate's conversation language. Assess each requested document in its intended language, including headings and date labels. When reviewing multiple language editions, verify that each conveys the selected facts accurately and identify the document and language for each verdict. The candidate retains acceptance; a favorable review is a recommendation, not permission to send or publish the application. Keep the application files unchanged and return findings to the caller.
 
 ## Establish an independent reading
 

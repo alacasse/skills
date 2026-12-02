@@ -42,6 +42,14 @@ default, or `a4` with `--paper a4`). The renderer supplies the YAML path for the
 compilation root. Keep imports and assets relative to the workspace design.
 Use the installed `cv-design` skill when creating or extending that design.
 
+Each YAML file contains content already written in its target language. The
+renderer passes `locale` through unchanged; it does not translate content or
+supply labels. The design owns localized standard headings and date labels.
+It must explicitly support the requested locale (including any intentional
+regional fallback, such as `fr-CA` to French) or fail with an unsupported-locale
+error. An unknown locale must not silently select English. Existing workspace
+designs may need additional labels before rendering another language.
+
 Render free text literally rather than evaluating it as Typst markup. Preserve
 selected populated fields, visible link text and clickable HTTP(S)/email
 links. Emit optional headings only when their section has content; an empty
@@ -61,7 +69,7 @@ its heading is omitted when both contain no content.
 
 | Field | Structure |
 | --- | --- |
-| `locale` | `en` (default) or `fr`; localizes standard headings and date labels |
+| `locale` | Language tag, e.g. `en` (default when omitted), `fr`, `fr-CA`, `es`, `pt-BR`, `zh-Hant-TW`; design selects localized labels |
 | `basics` | `name`; optional `email`, `phone`, `address`, `linkedin`, `github`, `website`; `languages` list of strings |
 | `professional_profile` | Text; blank lines separate paragraphs, single newlines are explicit line breaks |
 | `summary` | List of `{heading: text, items: [text, ...]}` |
@@ -75,12 +83,19 @@ a paragraph or bullet; `>` folds lines according to YAML rules. The design
 chooses section order and pagination. Preserve entry order unless an editorial
 change is intentional. Do not assume a fixed number of jobs.
 
+Locale syntax is 2–8 ASCII letters followed by zero or more hyphen-separated
+subtags of 1–8 ASCII letters or digits. Quote tags such as `"no"` (Norwegian)
+that a YAML reader may interpret as booleans. Case is preserved; designs should match
+tags case-insensitively. Underscores, whitespace, empty subtags and non-string
+values are rejected. This lightweight syntax check does not verify registered
+language tags or guarantee support in the chosen design.
+
 ## Dates and factual limits
 
 `start` and `end` are display strings (e.g. `"2024"`, `"May 2024"`, or
 `"Date to confirm"`). Their precision must match the evidence. They are not
 parsed, completed, translated, or inferred. `ongoing: true` is the only way to
-show `Present` / `En cours` without a start date, or `Since` / `Depuis` with
+show the design's localized ongoing label (e.g. `Present` / `En cours`) without a start date, or `Since` / `Depuis` with
 a known start; it cannot coexist with `end`. A lone start or end is explicitly
 labelled `Start` / `Début` or `End` / `Fin`. Completely unknown dates are omitted
 from the PDF. Keep unresolved date questions in `career.md` instead of publishing
