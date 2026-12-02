@@ -42,7 +42,9 @@ If scope is unclear, choose the narrowest useful mode and state the assumption.
    cases, failure paths, known bug risks, data boundaries, and cross-module
    contracts.
 3. Evaluate assertion quality. Check whether assertions prove the behavior named
-   by the test and would fail if the important behavior regressed.
+   by the test and would fail if the important behavior regressed. Before
+   calling two tests redundant, identify the failure each would catch and
+   check which remaining test would still catch it.
 4. Evaluate mocking and fixtures. Decide whether setup increases clarity or hides
    the real behavior. Distinguish poor test design from production coupling.
 5. Look for regression gaps. For each fragile or historically risky behavior,

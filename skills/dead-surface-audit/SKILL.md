@@ -83,5 +83,8 @@ decision owner when using `human-contract-decision`.
 Lead with findings ordered by deletion confidence, then include a compact table:
 
 ```text
-Surface | Production callers | Test-only callers | Contract evidence | Status | Next action
+Surface | Production callers | Test-only callers and test class | Contract evidence | Deletion test result | Status | Next action
 ```
+
+For an unresolved contract, name the decision owner and the evidence they
+would need in the next-action column.

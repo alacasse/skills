@@ -1,6 +1,6 @@
 ---
 name: port-by-contract
-description: Extract implementation-neutral contracts before porting or rewriting software across languages, frameworks, runtimes, or product boundaries. Use when asked to migrate an implementation, prepare a rewrite, or specify behavior for a fresh target without direct file-by-file translation.
+description: Invoke explicitly with $port-by-contract to extract implementation-neutral contracts for a port or rewrite, design a target from them, or review it against accepted contracts.
 ---
 
 # Port By Contract
