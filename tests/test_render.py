@@ -14,7 +14,7 @@ EXAMPLE = ROOT / 'skills/cv/cv-builder/assets/example.yaml'
 DESIGNS = ROOT / 'tests/fixtures/workspace-design'
 
 
-def prepare(root, layout='modern'):
+def prepare(root, layout='experience-first'):
     designs = root / 'designs'
     if not designs.exists():
         shutil.copytree(DESIGNS, designs)
@@ -59,7 +59,7 @@ class ContractTests(unittest.TestCase):
             resource.write_bytes(b'resource')
             alias = root / 'input-alias.pdf'
             alias.hardlink_to(source)
-            for target in (resource, alias, root / 'designs/modern.typ'):
+            for target in (resource, alias, root / 'designs/experience-first.typ'):
                 original = target.read_bytes()
                 self.assertEqual(render.main(args + ['--output', str(target)]), 1)
                 self.assertEqual(target.read_bytes(), original)
@@ -128,7 +128,7 @@ class ContractTests(unittest.TestCase):
             source = root / 'cv.yaml'
             source.write_text(yaml.safe_dump(cv, allow_unicode=True))
             texts = []
-            for layout in ('modern', 'classic'):
+            for layout in ('experience-first', 'education-first'):
                 output = root / f'{layout}.pdf'
                 subprocess.run([sys.executable, str(SCRIPT)] + prepare(root, layout) + ['--cv', str(source), '--output', str(output)], cwd=temp, check=True, capture_output=True)
                 texts.append(subprocess.check_output(['pdftotext', str(output), '-'], text=True))
@@ -144,8 +144,11 @@ class ContractTests(unittest.TestCase):
                     self.assertIn(' '.join(fact.split()), compact)
                 self.assertNotIn('Date inconnue', text)
                 self.assertNotIn('En cours', text)
-            # Layouts may extract dates in a different order; every fact above
-            # must survive independently in each layout.
+            # Workspace designs control the section order while retaining facts.
+            self.assertLess(texts[0].index(cv['experience'][0]['company']),
+                            texts[0].index(cv['education'][0]['institution']))
+            self.assertLess(texts[1].index(cv['education'][0]['institution']),
+                            texts[1].index(cv['experience'][0]['company']))
 
     @unittest.skipUnless(shutil.which('typst') and shutil.which('pdftotext'), 'Typst and Poppler required')
     def test_minimal_english_and_explicit_ongoing(self):
@@ -154,7 +157,7 @@ class ContractTests(unittest.TestCase):
             cv = root / 'cv.yaml'
             cv.write_text('basics:\n  name: Example\nsummary:\n  - heading: Skills\n    items: [Editing]\nexperience:\n  - title: Developer\n    company: Fiction\n    ongoing: true\n')
             pdf = root / 'cv.pdf'
-            self.assertEqual(render.main(prepare(root, 'classic') + ['--cv', str(cv), '--output', str(pdf)]), 0)
+            self.assertEqual(render.main(prepare(root, 'education-first') + ['--cv', str(cv), '--output', str(pdf)]), 0)
             text = subprocess.check_output(['pdftotext', str(pdf), '-'], text=True)
             self.assertNotIn('Date unknown', text)
             self.assertIn('Present', text)

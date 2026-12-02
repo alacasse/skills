@@ -134,9 +134,9 @@ awkward breaks, spacing and hierarchy. Fix omissions in the design rather than
 silently dropping source content. For a reference-based design, include the
 visual comparison before calling the result faithful.
 
-An optional modern/classic comparison uses the same content in both designs and
-saved, inspected PDF previews. Do not replace an already chosen design merely
-to produce alternatives. Deliver the chosen editable sources and preview with
+When comparing designs, render the same YAML with each one. Save the checked
+previews and keep the selected design until the user chooses another.
+Deliver the chosen editable sources and preview with
 the compilation command, supported content and any remaining visible limits.
 If compilation, text extraction or visual inspection is unavailable, state the
 exact unfinished check and retain the editable draft; describe only the checks
