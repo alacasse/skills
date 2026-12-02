@@ -8,7 +8,17 @@ The distributed skill ships without Typst templates. When someone asks for a des
 
 Each application has its own YAML. `career-record` retains the full set of career facts, `cv-builder` selects the content for that application, and `cv-design` creates or extends the reusable Typst design. The design renders sections with content and omits empty headings. Before delivering the PDF, `cv-builder` flags any populated section missing from the output.
 
-The [job research skill](job-research-skill.md) saves sourced findings for writers before experience selection. The catalog groups the four skills under `skills/cv/`. The directory is an installation source for the whole kit. Each skill keeps its own name and entry point. The design defaults to `designs/<name>/main.typ` under the private workspace and can import additional local Typst files. Existing workspace paths take precedence. The renderer accepts the selected workspace design and application YAML. The generated design can also be compiled with Typst directly.
+The [job research skill](job-research-skill.md) saves sourced findings for writers before experience selection. The catalog groups the five skills under `skills/cv/`. The directory is an installation source for the whole kit. Each skill keeps its own name and entry point. The design defaults to `designs/<name>/main.typ` under the private workspace and can import additional local Typst files. Existing workspace paths take precedence. The renderer accepts the selected workspace design and application YAML. The generated design can also be compiled with Typst directly.
+
+## Independent application review · 2026-12-02
+
+The candidate chose a separate [application-review skill](../skills/cv/application-review/SKILL.md) for a job CV, a cover letter or both. The [builder's final review](../skills/cv/cv-builder/SKILL.md#final-application-review) calls a fresh subagent in the current host. The reviewer reads the evidence and rendered documents and returns findings. The builder owns corrections and records the verdict. The candidate decides whether to accept each document.
+
+In the fictional prototype, four fresh readers reviewed two versions of the same application. The first brief surfaced the strongest omitted experience but missed the letter's repetition of the CV. Asking what the letter added surfaced both issues on the weak version. The reader of the corrected pair recommended sending it and explained what the letter contributed. The trial exercised one reading per combination of brief and application version.
+
+**Installed workflow.** Skills CLI 1.9.1 copied all five skills into fresh Codex and Claude Code workspaces. In a Codex trial starting at the assembled drafts, the installed builder dispatched a fresh reader. It identified the omitted experience and the letter's repetition. The coordinator corrected both documents, rendered the PDF again and returned the changes to the same reader. The reader checked the new page and recommended acceptance. The application status recorded both verdicts and left each document open for the candidate's decision.
+
+A second Codex trial added a plain-text letter to an accepted CV. A fresh reader reviewed the letter using the accepted CV as context. The CV's YAML and PDF stayed byte-identical and only the letter awaited a decision. The Claude Code check covered installation only.
 
 ## Starting from a posting · 2026-12-01
 

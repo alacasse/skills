@@ -24,7 +24,7 @@ class SkillMetadataTests(unittest.TestCase):
         manifests = (SKILLS / 'cv').rglob('SKILL.md')
         self.assertCountEqual(
             [path.relative_to(SKILLS / 'cv').as_posix() for path in manifests],
-            [f'{name}/SKILL.md' for name in ('career-record', 'cv-design', 'cv-builder', 'job-research')],
+            [f'{name}/SKILL.md' for name in ('career-record', 'cv-design', 'cv-builder', 'job-research', 'application-review')],
         )
 
     def test_port_by_contract_requires_explicit_invocation(self):

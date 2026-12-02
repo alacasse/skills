@@ -7,6 +7,7 @@ Choose a skill for your task and install it in the project where you want to use
 | [career-record](skills/cv/career-record/SKILL.md) | Import an existing CV, add an experience, or correct a fact in your private career record. |
 | [cv-design](skills/cv/cv-design/SKILL.md) | Recreate a layout from a document or create an original design. Keep the reusable Typst files in your own workspace. |
 | [job-research](skills/cv/job-research/SKILL.md) | Research a posting against the full career record. Save evidence that the CV and cover-letter writers can reuse. |
+| [application-review](skills/cv/application-review/SKILL.md) | Review a CV, a cover letter, or both for editorial quality and factual support without editing the documents. |
 | [cv-builder](skills/cv/cv-builder/SKILL.md) | Turn a job posting into a researched CV and an optional cover letter, or build a reference CV. Review the PDF and keep the editable YAML. |
 | [dead-surface-audit](skills/dead-surface-audit/SKILL.md) | Trace callers and compatibility commitments to decide whether an alias, wrapper or entrypoint still serves a supported behavior. The audit reports evidence and a recommended action for each surface. |
 | [port-by-contract](skills/port-by-contract/SKILL.md) | Document the behavior a rewrite must preserve, design a target from those contracts, or check an implementation against them. Invoke explicitly with `$port-by-contract`. |
@@ -14,10 +15,10 @@ Choose a skill for your task and install it in the project where you want to use
 
 ## Install a skill
 
-Use Node.js 22.20 or later and npm. Run the command in the project where you want to use the skill. For example, install the four CV skills in your private CV workspace to go from an old CV or an interview to a finished PDF:
+Use Node.js 22.20 or later and npm. Run the command in the project where you want to use the skill. For example, install the five CV skills in your private CV workspace to go from an old CV or an interview to a finished PDF:
 
 ```sh
-npx skills add alacasse/skills --skill career-record cv-design job-research cv-builder
+npx skills add alacasse/skills --skill career-record cv-design job-research application-review cv-builder
 ```
 
 Choose your agent in the installer, or pass `--agent` with its name (for example, `claude-code` or `codex`). To install the whole CV kit from a local checkout, point the CLI at its subdirectory:
@@ -39,6 +40,7 @@ The CLI installs each skill under its own name in the selected agent. Add `--glo
 In your private working folder, describe the task in your own words:
 
 - “Voici l’offre d’emploi. Fais-moi un CV et une lettre de présentation.” Paste the posting, attach it, or give its URL. The builder runs `job-research` against your career record, uses the findings to tailor the CV, and delivers a checked PDF preview, editable YAML and the requested letter. Ask for just the CV to receive it on its own. You can add the letter later in the same application.
+- “Review my CV and cover letter before I send them.” Use `application-review` for findings and suggested fixes. When available, the builder asks a fresh, independent reviewer to run it on the draft before delivery.
 - “Here is an older CV. Add any missing experience to my career record.” You can also add a project or correct a date through conversation.
 - “I like the layout of this document. Make a reusable CV design from it.” You can also describe an original design or compare two designs using the same CV.
 - “Use my design and highlight my relevant projects for this job.” Each application has its own YAML.
@@ -72,6 +74,7 @@ mkdir -p .agents/skills
 ln -s /absolute/path/to/skills/skills/cv/career-record .agents/skills/career-record
 ln -s /absolute/path/to/skills/skills/cv/job-research .agents/skills/job-research
 ln -s /absolute/path/to/skills/skills/cv/cv-design .agents/skills/cv-design
+ln -s /absolute/path/to/skills/skills/cv/application-review .agents/skills/application-review
 ln -s /absolute/path/to/skills/skills/cv/cv-builder .agents/skills/cv-builder
 ```
 

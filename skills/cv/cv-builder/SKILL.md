@@ -85,4 +85,12 @@ Compare extracted PDF text with every selected substantive section and populated
 
 Inspect the actual PDF pages for clipping, broken characters, awkward breaks and pagination. Fix and rerender before presenting a checked preview. When comparing layouts, explain the differences visible in the previews. If rendering, text extraction or visual inspection is unavailable, save the editable work and state the exact unchecked step; do not describe it as verified.
 
+For a job CV, run the [final application review](#final-application-review) on the assembled draft and its current preview before presenting them for acceptance. Include a requested letter in the same review when both are ready.
+
 Once content is accepted, the design is selected, and omissions are resolved, copy the draft and its reviewed preview to the designated accepted paths (normally `cv.yaml` and `cv.pdf` in the reference or application directory). Record acceptance, design path and editorial decisions in its status. Link the PDF and YAML and retain the reusable design. If paused, link the draft and identify the next open question.
+
+## Final application review
+
+Invoke the installed `application-review` skill as the coordinator. Follow its dispatch instructions to start a fresh read-only subagent, give it the application evidence and wait for its verdict. For a letter added later, give the reviewer the current CV as context for the letter and preserve its acceptance. If CV wording is still open when a letter is ready, review the letter with the available draft, then review the assembled CV and its fit with the letter once the user selects passages.
+
+Check material findings against the sources and the user's decisions. Correct supported problems in the draft, rerender affected exports and have the reviewer recheck the affected passages, pages or relationship between documents. Refer decisions that require the user's judgment to them. Record the reviewed files or versions, independent or local review, verdict, corrections and any outstanding findings in the application's existing `status.md`. Keep the user's acceptance separate for each document. If the skill is missing, disclose it and use the builder's own content and presentation checks, recording which checks were possible.
