@@ -8,7 +8,7 @@ The distributed skill ships without Typst templates. When someone asks for a des
 
 Each application has its own YAML. `career-record` retains the full set of career facts, `cv-builder` selects the content for that application, and `cv-design` creates or extends the reusable Typst design. The design renders sections with content and omits empty headings. Before delivering the PDF, `cv-builder` flags any populated section missing from the output.
 
-The catalog groups the three skills under `skills/cv/`. The directory is an installation source for the whole kit. Each skill keeps its own name and entry point. The design defaults to `designs/<name>/main.typ` under the private workspace and can import additional local Typst files. Existing workspace paths take precedence. The renderer accepts the selected workspace design and application YAML. The generated design can also be compiled with Typst directly.
+The [job research skill](job-research-skill.md) saves sourced findings for writers before experience selection. The catalog groups the four skills under `skills/cv/`. The directory is an installation source for the whole kit. Each skill keeps its own name and entry point. The design defaults to `designs/<name>/main.typ` under the private workspace and can import additional local Typst files. Existing workspace paths take precedence. The renderer accepts the selected workspace design and application YAML. The generated design can also be compiled with Typst directly.
 
 Earlier local tests used Skills CLI 1.5.22 to install both agent targets and render fictional YAML with a workspace design in Docker. The beta verification below covers the current installer and agent trials.
 

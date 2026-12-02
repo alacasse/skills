@@ -21,6 +21,8 @@ When importing a document or recalling experience, use the installed `career-rec
 
 Read [the YAML contract](references/yaml.md) before editing. Use [the fictional example](assets/example.yaml) for structure only. Preserve date precision and individual versus team contributions. Keep a standalone skill unattributed to an employer unless the user confirms the link.
 
+Use `job-research` for the first pass before choosing experiences for a job. On resumption, read the saved research note beside the posting; return to the research skill for specific leads that could change a choice or its wording. If the skill is unavailable, continue using the posting, career record and available research.
+
 For a job, identify the responsibilities, requirements and preferences in the posting. Build the YAML from the strongest examples in `career.md` for those priorities. Keep background roles brief when they explain the timeline. Include an optional project, activity or bullet only when you can say what it demonstrates for this job. In the job's status, link the posting and the evidence for the main choices. An editorial cut applies only to this application.
 
 Use the posting's terminology at the precision the facts support. If it asks for PostgreSQL and the record says SQL, keep “SQL”. Ask which database only if the answer would change the application. Record factual corrections with their source in `career.md`.

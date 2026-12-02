@@ -20,11 +20,11 @@ class SkillMetadataTests(unittest.TestCase):
                 self.assertEqual(opening, '')
                 self.assertEqual(yaml.safe_load(frontmatter)['name'], manifest.parent.name)
 
-    def test_cv_kit_contains_the_three_installable_skills(self):
+    def test_cv_kit_contains_the_installable_skills(self):
         manifests = (SKILLS / 'cv').rglob('SKILL.md')
         self.assertCountEqual(
             [path.relative_to(SKILLS / 'cv').as_posix() for path in manifests],
-            [f'{name}/SKILL.md' for name in ('career-record', 'cv-design', 'cv-builder')],
+            [f'{name}/SKILL.md' for name in ('career-record', 'cv-design', 'cv-builder', 'job-research')],
         )
 
     def test_port_by_contract_requires_explicit_invocation(self):

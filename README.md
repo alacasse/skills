@@ -6,6 +6,7 @@ Choose a skill for your task and install it in the project where you want to use
 | --- | --- |
 | [career-record](skills/cv/career-record/SKILL.md) | Import an existing CV, add an experience, or correct a fact in your private career record. |
 | [cv-design](skills/cv/cv-design/SKILL.md) | Recreate a layout from a document or create an original design. Keep the reusable Typst files in your own workspace. |
+| [job-research](skills/cv/job-research/SKILL.md) | Research a posting against the full career record. Save evidence that the CV and cover-letter writers can reuse. |
 | [cv-builder](skills/cv/cv-builder/SKILL.md) | Build a reference CV or a job application from selected facts. Review the PDF in your chosen design and keep the editable YAML. |
 | [dead-surface-audit](skills/dead-surface-audit/SKILL.md) | Investigate code kept alive by tests and identify callers that still depend on it. |
 | [port-by-contract](skills/port-by-contract/SKILL.md) | Capture the behavior a port or rewrite needs to preserve. Invoke this skill explicitly. |
@@ -13,10 +14,10 @@ Choose a skill for your task and install it in the project where you want to use
 
 ## Install a skill
 
-Use Node.js 22.20 or later and npm. Run the command in the project where you want to use the skill. For example, install the three CV skills in your private CV workspace to go from an old CV or an interview to a finished PDF:
+Use Node.js 22.20 or later and npm. Run the command in the project where you want to use the skill. For example, install the four CV skills in your private CV workspace to go from an old CV or an interview to a finished PDF:
 
 ```sh
-npx skills add alacasse/skills --skill career-record cv-design cv-builder
+npx skills add alacasse/skills --skill career-record cv-design job-research cv-builder
 ```
 
 Choose your agent in the installer, or pass `--agent` with its name (for example, `claude-code` or `codex`). To install the whole CV kit from a local checkout, point the CLI at its subdirectory:
@@ -62,6 +63,7 @@ To try live edits to any skill, open a separate working folder and link the skil
 ```sh
 mkdir -p .agents/skills
 ln -s /absolute/path/to/skills/skills/cv/career-record .agents/skills/career-record
+ln -s /absolute/path/to/skills/skills/cv/job-research .agents/skills/job-research
 ln -s /absolute/path/to/skills/skills/cv/cv-design .agents/skills/cv-design
 ln -s /absolute/path/to/skills/skills/cv/cv-builder .agents/skills/cv-builder
 ```
