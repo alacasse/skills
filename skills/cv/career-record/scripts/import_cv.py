@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Preserve a CV source and extract text into a user-owned workspace.
 
-PDF extraction requires Poppler's pdftotext. All other formats use Python's
-standard library. Scanned PDFs need OCR or a user-supplied text transcription.
+PDF extraction requires Poppler's pdftotext. Its pdftohtml tool adds labeled
+links when available. Other formats use Python's standard library. Scanned
+PDFs need OCR or a user-supplied text transcription.
 """
 
 import argparse
@@ -22,38 +23,112 @@ class ImportFailure(Exception):
     pass
 
 
-def extract_text(source, extension):
-    if extension in {".txt", ".md"}:
-        try:
-            return source.read_bytes().decode("utf-8-sig")
-        except UnicodeDecodeError as exc:
-            raise ImportFailure("Text must be UTF-8; save a UTF-8 copy and retry.") from exc
-    if extension == ".docx":
-        try:
-            namespace = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
-            relationship_id = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
-            with zipfile.ZipFile(source) as document:
-                root = ET.fromstring(document.read("word/document.xml"))
-                headers, footers = [], []
-                references = list(root.iter(namespace + "headerReference")) + list(root.iter(namespace + "footerReference"))
-                if references:
-                    relationships = ET.fromstring(document.read("word/_rels/document.xml.rels"))
-                    targets = {node.get("Id"): node.get("Target") for node in relationships if node.get("TargetMode") != "External"}
-                    seen = set()
-                    for reference in references:
-                        target = targets[reference.get(relationship_id)]
-                        if not target:
-                            raise KeyError("Missing document part")
-                        part = posixpath.normpath(posixpath.join("word", target)) if not target.startswith("/") else target.lstrip("/")
-                        if not part.startswith("word/"):
-                            raise KeyError("Invalid document part")
-                        if part not in seen:
-                            seen.add(part)
-                            collection = headers if reference.tag == namespace + "headerReference" else footers
-                            collection.append(ET.fromstring(document.read(part)))
+def pdf_link_supplement(source):
+    """Keep Poppler's text extraction intact and add its labeled external links."""
+    try:
+        result = subprocess.run(
+            ["pdftohtml", "-q", "-xml", "-i", "-enc", "UTF-8", "-stdout", str(source)],
+            capture_output=True, timeout=60, check=False,
+        )
+        if result.returncode:
+            raise ValueError("PDF link extraction failed")
+        root = ET.fromstring(result.stdout)
+        if root.tag != "pdf2xml":
+            raise ValueError("Unexpected PDF link output")
+    except (OSError, subprocess.TimeoutExpired, ET.ParseError, ValueError):
+        print("Warning: PDF text was extracted, but labeled links could not be read. "
+              "Install/check Poppler's pdftohtml and review links in the original PDF.", file=sys.stderr)
+        return ""
+    links = []
+    seen = set()
+    for anchor in root.iter("a"):
+        target = anchor.get("href", "")
+        # Page navigation is emitted as file.html#page. Absolute URI schemes
+        # distinguish external destinations reliably in Poppler's XML.
+        if not re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", target):
+            continue
+        label = " ".join("".join(anchor.itertext()).split())
+        pair = (label, target)
+        if label and pair not in seen:
+            seen.add(pair)
+            entry = f"{label} ({target})"
+            try:
+                validate_text(entry)
+            except ImportFailure:
+                print("Warning: review an unreadable link in the original PDF.", file=sys.stderr)
+                continue
+            links.append(entry)
+    return "\n\nPDF links:\n" + "\n".join(links) + "\n" if links else ""
+
+
+def extract_docx(source):
+    namespace_uri = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    namespace = "{" + namespace_uri + "}"
+    # These vocabularies carry text in WordprocessingML w:t descendants.
+    supported_namespaces = {
+        namespace_uri,
+        "http://schemas.microsoft.com/office/word/2010/wordprocessingShape",
+        "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing",
+        "urn:schemas-microsoft-com:vml",
+    }
+    relationship_id = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
+    compatibility = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
+
+    def parse_part(document, name):
+        # Requires uses prefixes scoped to each Choice, including local rebindings.
+        bindings = {}
+        declarations = []
+        eligible = set()
+        with document.open(name) as handle:
+            parser = ET.iterparse(handle, events=("start-ns", "end-ns", "end"))
+            for event, node in parser:
+                if event == "start-ns":
+                    prefix, uri = node
+                    declarations.append((prefix, bindings.get(prefix)))
+                    bindings[prefix] = uri
+                elif event == "end-ns":
+                    prefix, previous = declarations.pop()
+                    bindings[prefix] = previous
+                elif node.tag == compatibility + "Choice":
+                    required = node.get("Requires", "").split()
+                    if required and all(bindings.get(prefix) in supported_namespaces for prefix in required):
+                        eligible.add(node)
+                elif node.tag == compatibility + "AlternateContent":
+                    selected = next((branch for branch in node if branch in eligible), None)
+                    if selected is None:
+                        selected = node.find(compatibility + "Fallback")
+                    eligible.difference_update(node)
+                    node[:] = list(selected) if selected is not None else []
+        return parser.root
+
+    def relationships(document, part):
+        name = posixpath.join(posixpath.dirname(part), "_rels", posixpath.basename(part) + ".rels")
+        if name not in document.namelist():
+            return {}
+        return {node.get("Id"): node for node in ET.fromstring(document.read(name))}
+
+    try:
+        with zipfile.ZipFile(source) as document:
+            root = parse_part(document, "word/document.xml")
+            document_relationships = relationships(document, "word/document.xml")
+            headers, footers, seen = [], [], set()
+            for reference in root.iter():
+                if reference.tag not in {namespace + "headerReference", namespace + "footerReference"}:
+                    continue
+                relationship = document_relationships[reference.get(relationship_id)]
+                target = relationship.get("Target")
+                if not target or relationship.get("TargetMode") == "External":
+                    raise KeyError("Missing document part")
+                part = posixpath.normpath(posixpath.join("word", target)) if not target.startswith("/") else target.lstrip("/")
+                if not part.startswith("word/"):
+                    raise KeyError("Invalid document part")
+                if part not in seen:
+                    seen.add(part)
+                    collection = headers if reference.tag == namespace + "headerReference" else footers
+                    collection.append((parse_part(document, part), relationships(document, part)))
             parts = []
 
-            def visit(node):
+            def visit(node, targets):
                 if node.tag == namespace + "p" and parts and not parts[-1].endswith("\n"):
                     parts.append("\n")
                 if node.tag == namespace + "t":
@@ -62,16 +137,37 @@ def extract_text(source, extension):
                     parts.append("\t")
                 elif node.tag in {namespace + "br", namespace + "cr"}:
                     parts.append("\n")
+                label_start = len(parts)
                 for child in node:
-                    visit(child)
+                    visit(child, targets)
+                if node.tag == namespace + "hyperlink":
+                    if relationship_id in node.attrib:
+                        relationship = targets.get(node.get(relationship_id))
+                        target = relationship.get("Target") if relationship is not None else None
+                    else:
+                        anchor = node.get(namespace + "anchor")
+                        target = "#" + anchor if anchor else None
+                    label = "".join(parts[label_start:])
+                    if target and target != label.strip():
+                        parts.append(" (" + target + ")" if label else target)
                 if node.tag == namespace + "p" and parts and not parts[-1].endswith("\n"):
                     parts.append("\n")
 
-            for part_root in [*headers, root, *footers]:
-                visit(part_root)
+            for part_root, targets in [*headers, (root, document_relationships), *footers]:
+                visit(part_root, targets)
             return "".join(parts).rstrip("\n")
-        except (zipfile.BadZipFile, KeyError, ET.ParseError) as exc:
-            raise ImportFailure("Invalid DOCX document; export a text PDF or UTF-8 text copy.") from exc
+    except (zipfile.BadZipFile, KeyError, ET.ParseError) as exc:
+        raise ImportFailure("Invalid DOCX document; export a text PDF or UTF-8 text copy.") from exc
+
+
+def extract_text(source, extension):
+    if extension in {".txt", ".md"}:
+        try:
+            return source.read_bytes().decode("utf-8-sig")
+        except UnicodeDecodeError as exc:
+            raise ImportFailure("Text must be UTF-8; save a UTF-8 copy and retry.") from exc
+    if extension == ".docx":
+        return extract_docx(source)
     try:
         result = subprocess.run(
             ["pdftotext", "-enc", "UTF-8", str(source), "-"],
@@ -144,6 +240,8 @@ def import_cv(source, workspace):
     if not extracted.exists():
         text = extract_text(original, extension)
         validate_text(text)
+        if extension == ".pdf":
+            text += pdf_link_supplement(original)
         publish_once(extracted, text.encode("utf-8"))
     return original, extracted
 

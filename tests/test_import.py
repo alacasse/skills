@@ -1,7 +1,9 @@
 import importlib.util
+import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -26,6 +28,15 @@ class ImportTests(unittest.TestCase):
         path = self.root / ("my cv" + suffix)
         path.write_bytes(data)
         return path
+
+    def run_import(self, source):
+        result = subprocess.run(
+            ["python3", str(SCRIPT), str(source), "--workspace", str(self.workspace)],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        original, = self.workspace.glob("sources/*/original" + source.suffix)
+        return original, original.with_name("extracted.txt")
 
     def test_text_reimport_preserves_original_extraction_and_correction(self):
         source = self.source(".txt", b"Backend engineer\nPython")
@@ -69,6 +80,91 @@ class ImportTests(unittest.TestCase):
         self.assertIn("Experience\n", text)
         self.assertTrue(text.endswith("Contact phone"))
 
+    def test_docx_links_use_each_parts_relationships_and_survive_reimport(self):
+        source = self.root / "contact.docx"
+        word = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+        rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+        package_rel = "http://schemas.openxmlformats.org/package/2006/relationships"
+        namespaces = f'xmlns:w="{word}" xmlns:r="{rel}"'
+
+        def link(label):
+            return f'<w:p><w:hyperlink r:id="rId1"><w:r><w:t>{label}</w:t></w:r></w:hyperlink></w:p>'
+
+        def relationships(target, extra=""):
+            return (f'<Relationships xmlns="{package_rel}"><Relationship Id="rId1" '
+                    f'Type="{rel}/hyperlink" Target="{target}" TargetMode="External"/>{extra}</Relationships>')
+
+        with zipfile.ZipFile(source, "w") as archive:
+            archive.writestr("word/document.xml", f'''<w:document {namespaces}><w:body>
+                {link("LinkedIn")}<w:sectPr><w:headerReference w:type="default" r:id="rId2"/>
+                </w:sectPr></w:body></w:document>''')
+            archive.writestr("word/header1.xml", f'<w:hdr {namespaces}>{link("Portfolio")}</w:hdr>')
+            archive.writestr("word/_rels/document.xml.rels", relationships(
+                "https://example.test/profile",
+                f'<Relationship Id="rId2" Type="{rel}/header" Target="header1.xml"/>',
+            ))
+            archive.writestr("word/_rels/header1.xml.rels", relationships("https://example.test/work"))
+
+        original, extracted = self.run_import(source)
+        self.assertEqual(extracted.read_text().splitlines(), [
+            "Portfolio (https://example.test/work)", "LinkedIn (https://example.test/profile)",
+        ])
+        extracted.write_text("Manually reviewed contact details")
+        self.assertEqual(self.run_import(source), (original, extracted))
+        self.assertEqual(original.read_bytes(), source.read_bytes())
+        self.assertEqual(extracted.read_text(), "Manually reviewed contact details")
+
+    def test_docx_selects_compatible_branches_and_keeps_real_repetitions(self):
+        source = self.root / "achievements.docx"
+        word = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+
+        def paragraph(text):
+            return f"<w:p><w:r><w:t>{text}</w:t></w:r></w:p>"
+
+        with zipfile.ZipFile(source, "w") as archive:
+            archive.writestr("word/document.xml", f'''<w:document xmlns:w="{word}"
+                xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                xmlns:feature="urn:unknown"><w:body>
+                {paragraph("On-call rotation")}
+                <mc:AlternateContent>
+                    <mc:Choice Requires="w feature">{paragraph("Unsupported rendering")}</mc:Choice>
+                    <mc:Choice Requires="feature" xmlns:feature="{word}">
+                        {paragraph("Migrated billing")}{paragraph("Kept invoices available")}
+                    </mc:Choice>
+                    <mc:Fallback>{paragraph("Migrated billing")}</mc:Fallback>
+                </mc:AlternateContent>
+                <mc:AlternateContent>
+                    <mc:Choice Requires="feature">{paragraph("Unsupported rendering")}</mc:Choice>
+                    <mc:Fallback>{paragraph("Restored backups")}</mc:Fallback>
+                </mc:AlternateContent>
+                {paragraph("On-call rotation")}</w:body></w:document>''')
+        _, extracted = self.run_import(source)
+        self.assertEqual(extracted.read_text().splitlines(), [
+            "On-call rotation", "Migrated billing", "Kept invoices available", "Restored backups", "On-call rotation",
+        ])
+
+    @unittest.skipUnless(shutil.which("pdftotext") and shutil.which("pdftohtml"), "Poppler required")
+    def test_real_pdf_associates_uri_annotations_with_visible_labels(self):
+        source = REPOSITORY_ROOT / "tests/fixtures/career-record/profile-links.pdf"
+        _, extracted = self.run_import(source)
+        text = extracted.read_text()
+        self.assertIn("LinkedIn (https://example.test/profile)", text)
+        self.assertIn("Portfolio (https://example.test/work?x=1&y=2)", text)
+
+    @unittest.skipUnless(shutil.which("pdftotext"), "pdftotext required")
+    def test_real_pdf_import_with_only_pdftotext_preserves_text_and_warns(self):
+        source = REPOSITORY_ROOT / "tests/fixtures/career-record/profile-links.pdf"
+        (self.root / "pdftotext").symlink_to(shutil.which("pdftotext"))
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), str(source), "--workspace", str(self.workspace)],
+            env={**os.environ, "PATH": str(self.root)}, capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("pdftohtml", result.stderr)
+        extracted, = self.workspace.glob("sources/*/extracted.txt")
+        expected = subprocess.check_output(["pdftotext", "-enc", "UTF-8", str(source), "-"])
+        self.assertEqual(extracted.read_bytes(), expected)
+
     def test_pdf_failure_preserves_original_and_allows_retry(self):
         source = self.source(".pdf", b"fake fixture")
         with patch.object(cv_import.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, b"\f\n", b"")):
@@ -78,7 +174,10 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(len(originals), 1)
         self.assertEqual(originals[0].read_bytes(), source.read_bytes())
         self.assertFalse(originals[0].with_name("extracted.txt").exists())
-        with patch.object(cv_import.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, b"Engineer", b"")):
+        text_output = subprocess.CompletedProcess([], 0, b"Engineer", b"")
+        unreadable_link = b'<pdf2xml><text><a href="https://example.test/&#xfffd;">Profile</a></text></pdf2xml>'
+        link_output = subprocess.CompletedProcess([], 0, unreadable_link, b"")
+        with patch.object(cv_import.subprocess, "run", side_effect=[text_output, link_output]):
             _, extracted = cv_import.import_cv(source, self.workspace)
         self.assertEqual(extracted.read_text(), "Engineer")
 
