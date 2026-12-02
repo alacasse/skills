@@ -78,4 +78,13 @@ ln -s /absolute/path/to/skills/skills/cv/application-review .agents/skills/appli
 ln -s /absolute/path/to/skills/skills/cv/cv-builder .agents/skills/cv-builder
 ```
 
-Use a fresh working folder with the installation command above to check the published files. From the repository root, run `python3 -m unittest discover -s tests -v` to check skill metadata, CV imports and rendering. Install PyYAML to run the suite, and put `typst` and `pdftotext` on `PATH` to run all PDF checks.
+Use a fresh working folder with the installation command above to check the published files.
+
+To test skill metadata, CV imports and rendering, use Python 3.10 or later. From the repository root, run
+
+```sh
+python3 -m pip install -r requirements-test.txt
+python3 -m pytest tests
+```
+
+For all PDF checks, put `typst` and Poppler's `pdftotext`, `pdftohtml` and `pdfinfo` on `PATH`. The suite uses `pdfinfo` to verify the A4 page size. Run `python3 -m pytest -rs tests` to see why a test was skipped.
