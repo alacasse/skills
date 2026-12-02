@@ -37,6 +37,8 @@ The CLI installs each skill under its own name in the selected agent. Add `--glo
 
 ## Use the CV kit
 
+Before sending your CV or cover letter, read it alongside the posting. Is your strongest relevant work easy to find? Could someone mistake a short assignment or a personal project for years of professional experience? Check who did what and where. Read the wording aloud and rewrite anything you would have to explain or would never say in an interview. Even after an AI review, the kit cannot guarantee the quality of the writing or an interview.
+
 In your private working folder, describe the task in your own words:
 
 - “Voici l’offre d’emploi. Fais-moi un CV et une lettre de présentation.” Paste the posting, attach it, or give its URL. The builder runs `job-research` against your career record, uses the findings to tailor the CV, and delivers a checked PDF preview, editable YAML and the requested letter. Ask for just the CV to receive it on its own. You can add the letter later in the same application.

@@ -9,6 +9,8 @@ Work in the user's language in their private workspace. If the current folder is
 
 For “Voici une offre, fais-moi un CV”, coordinate the application through a checked CV preview. Add a complete letter when requested, in the same turn or later. The user supplies the posting once. Run the companion skills at the steps below and continue here with their results.
 
+When handing the user a CV, a cover letter, or both, briefly remind them in the accompanying message to reread before sending. Point them to a concrete question relevant to the draft, such as whether the opening gives a fair impression of their experience, a contribution is attributed to the right role, a stronger example was left out, or the letter uses wording they would never say in an interview. Explain that even after an AI review, writing quality and an interview are never guaranteed.
+
 ## Resume or choose the application
 
 Read `career.md`, the relevant `reference/` or application files, and their `status.md`. When resuming, use that reference or application's own draft, or its accepted YAML if the draft is missing. Keep existing paths, chosen layout, editorial decisions, provenance and accepted files. Older workspaces may keep status in `career.md`; carry those decisions forward when first writing a separate status file.
