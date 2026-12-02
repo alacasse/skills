@@ -10,6 +10,16 @@ Each application has its own YAML. `career-record` retains the full set of caree
 
 The [job research skill](job-research-skill.md) saves sourced findings for writers before experience selection. The catalog groups the four skills under `skills/cv/`. The directory is an installation source for the whole kit. Each skill keeps its own name and entry point. The design defaults to `designs/<name>/main.typ` under the private workspace and can import additional local Typst files. Existing workspace paths take precedence. The renderer accepts the selected workspace design and application YAML. The generated design can also be compiled with Typst directly.
 
+## Starting from a posting · 2026-12-01
+
+The user wants one request with the posting to trigger research, produce the tailored CV and include a cover letter when requested. In the local kit, [`job-research`](../skills/cv/job-research/SKILL.md) owns the shared evidence and [`cv-builder`](../skills/cv/cv-builder/SKILL.md) coordinates the application. The builder also owns [the editable letter](../skills/cv/cv-builder/references/cover-letter.md), which can be added later using the saved research. A CV preview and a letter draft can be reviewed together before the user selects final CV wording.
+
+**Local verification.** Skills CLI 1.9.1 installed all four skills in two fresh workspaces with the same fictional career record and selected design. Two Codex agents received ordinary French requests and the installed catalog. Both used `job-research` and produced editable YAML and a checked PDF preview. Only the request for both documents produced a letter. A further CV request supplied [a Grafana Labs posting by URL](https://job-boards.greenhouse.io/grafanalabs/jobs/6227875004). Its research note connected the posting to official product documentation and kept employer technologies separate from the candidate's experience. These trials exercised one writer per application and left final acceptance with the user.
+
+A separate letter-only trial used an existing fictional application. The agent added the French letter and linked it in the status. File hashes confirmed that the accepted CV files, career record, posting, research note and writing preferences stayed intact. The trial used a placeholder PDF and exercised the editorial workflow only.
+
+For the reconciled checkout, Skills CLI 1.9.1 installed all seven catalog skills by name and the four CV skills from the local kit directory into empty Codex and Claude Code projects. The installed files matched their source bytes for both targets. All 28 repository tests passed in offline Docker with Typst and Poppler.
+
 Earlier local tests used Skills CLI 1.5.22 to install both agent targets and render fictional YAML with a workspace design in Docker. The beta verification below covers the current installer and agent trials.
 
 ## Design decision for CV drafting · 2026-12-01
@@ -18,7 +28,13 @@ For each application, the proposed workflow gives the user several drafts based 
 
 The user can choose a whole version or select passages across versions. The coordinator assembles the selections, smooths the transitions, and shows the complete CV for acceptance. Record the selections with the application and include the user's reason when they give one. An earlier selection still leaves the user a choice of versions on the next application. Save a preference for future applications when the user asks for it to apply again.
 
-The local [cv-builder skill](../skills/cv/cv-builder/SKILL.md) now implements this workflow for job CVs. It uses the application’s existing status file for passage selections. The role of cover letters remains open. Verification of the new workflow began in Codex. A live Claude Code trial remains pending.
+The local [cv-builder skill](../skills/cv/cv-builder/SKILL.md) implements this workflow for job CVs. It uses the application’s existing status file for passage selections. Verification of the new workflow began in Codex. A live Claude Code trial remains pending.
+
+For both job CVs and cover letters, the user expects the writer to examine the full available career record, read the complete posting and research the employer before choosing experiences. Relate the evidence to the work of the hiring team and distinguish published employer information from assumptions about that team. A previous introduction-only trial supplied the full posting and the experience section of a tailored CV. It omitted the underlying career record and employer research. The user found both openings unsatisfactory. That trial does not settle whether a separate letter skill would help.
+
+Two independent writers repeated the exercise with the same expanded source material and the candidate’s existing decisions for the application. Each drafted a whole letter. Only one received the experimental editorial guide. Both developed the same main examples and retained substantial implementation detail. The changed inputs and deliverable prevent attributing differences from the first trial to employer research alone. The candidate has not evaluated these two letters.
+
+The user approved a separate [job research skill project](job-research-skill.md) for both writers. Its brief records the research design and handoff trials.
 
 In the Atelier Accord trial, a fresh Codex coordinator selected two model options exposed by its host and obtained two drafts. Two separate agents checked the drafts against the sources. Both versions chose the same three examples. The clearest editorial difference was whether to explain what prompted the change to the rental forms. The user selected profile A and bullets B1, B2 and A3 for this application. The saved draft reproduced those four passages verbatim and in order. The assembled draft awaits user review. That prototype did not exercise resumption. The temporary local evidence is in `/tmp/prototype-cv-codex-FNmk2EnW/`, including `selection.md` and `brouillon.md`.
 
@@ -31,6 +47,14 @@ The [local drafting instructions](../skills/cv/cv-builder/SKILL.md#offer-wording
 **Local verification, December 1.** Two fresh Codex sessions used the same fictional French job and preferred writer. With a November 30 comparison, one writer produced both profiles and a separate reader checked them. With a November 1 comparison, the coordinator offered a retest before drafting and kept the preferred writer as the default. A third session used a fixture with a complete, older catalog and a comparison dated the day before. It offered an early retest when a new model identifier was visible, without inferring a change behind an existing alias.
 
 In a separate resumption trial, the user selected an older bullet that said two recruits after correcting the career record to one. The draft YAML and its PDF used the corrected count. The original labeled bullet, accepted files and design retained their checksums. A Typst trial also rendered structured publications standalone and the corresponding builder `sections` entry in both the usual design layout and a job with a co-located design. In the latter, the preview was rendered outside the design directory before copying to the accepted path.
+
+### Selecting evidence for the intended reader
+
+The user chose the closest existing CV as the starting point for a new job application. The [builder's drafting instructions](../skills/cv/cv-builder/SKILL.md#draft-and-clarify) explain how to choose it and when to adapt its passages. In a fictional French trial with three prior CVs, the writer selected the oldest one for its description of instrument lending, retained its register passage verbatim, corrected the volunteer count using the career record and added the monthly collection round from another CV. The trial covered one experience section requested in chat.
+
+A review of a CV generated by a separate workflow judged it against a recruiter's message, while the writer had been given a published posting. Their connection was unconfirmed. Both targets valued contributions that the career record described more precisely than the CV. This informed the local [builder instructions](../skills/cv/cv-builder/SKILL.md#draft-and-clarify) on choosing a target, selecting examples and checking drafts for evidence they left out.
+
+In a fictional wording-only trial, a fresh reader used the revised skill to tailor a profile and two passages to a recruiter's batch-processing role. The resulting text described the candidate proposing a quarantine rule with operations, changing the import, and enabling recovery of rejected rows. It identified the messaging example as a locally tested personal project. The unrelated sales vacancy and the evaluator's unsupported production claim did not enter the draft. The exercise covered editorial selection in one revision.
 
 ## First beta verification · 2026-11-30
 
@@ -61,6 +85,16 @@ From an empty project, the exact README command, `npx skills add alacasse/skills
 - **Codex.** A fresh CLI conversation with the development checkouts and previous trial folders hidden received only the fictional old CV and two postings. It used all three installed skills, archived the source, wrote the career record, generated one private Typst design and produced two application YAML/PDF drafts. Codex corrected a Typst error in its generated heading function and rerendered both drafts. Boréal's CV featured SQL and the CSV project. Carrefour's CV featured adult workshops and library volunteering. Both used the same design and remained pending review.
 - **PDF verification.** Each draft retained all 21 selected YAML text values, its section headings and the correct email hyperlink. Each rendered on one Letter page and passed visual inspection. A separate offline Docker run regenerated both PDFs from the installed builder, private design and application YAML. The same content, page and link checks passed with no checkout mounted.
 - **Claude Code.** A second empty project installed the published kit with `--agent claude-code -y`. All seven files under `.claude/skills/` matched the same merge commit. Its installed scripts imported the source and rendered both earlier 19-value application fixtures in offline Docker without a checkout. Both exports retained their selected text, Letter page size and email target. Typst used a fallback font in this container. A live Claude Code conversation remains unverified because its CLI was unavailable.
+
+## Adding experience to an existing career record · 2026-11-30
+
+Codex CLI 0.165.0 used the public kit installed from `main` at `6b2b20b`. The private fictional workspace already contained two jobs, an accepted PDF, drafts and a shared design.
+
+- Asked in French to add details about an unspecified past job, Codex read the installed `career-record` skill, named the two existing roles and asked which to expand. It recorded a CSV rejection log under the development role and large-print handouts under the mediation role. It recorded onboarding two recruits as unassigned and asked which job it belonged to. When Camille clarified the role and corrected the count, the record retained one recruit as the current fact and identified two as the superseded count.
+- In a fresh chat, “En 2025, j’ai fait un mandat à la Coop des Brumes” produced a partial entry and one question about the role. The completed entry retained the title, six-week duration, address checks and duplicate reporting. The coordinator made the merge decisions. The months and number of duplicates remained unknown. A third chat recovered the corrected recruit count, employer and decision-maker from disk.
+- In a separate two-turn trial, Camille explicitly requested `career-record` and described a promotion within one employer. Codex kept both date ranges, asked which role owned the original activities, then recorded the responsibilities separately. The conversation supplied the correction to the earlier single-role CV.
+
+Across the six-turn trial, only `career.md` changed. An offline Docker check compared per-turn SHA-256 inventories, including all ten application files, archived sources and design files. The opening question and final readback produced no file changes. These were Codex conversations on fictional data.
 
 ## Creating a reusable Typst design
 

@@ -1,15 +1,17 @@
 ---
 name: cv-builder
-description: Create, revise, or resume a reference CV or a CV tailored to a job. Compare and combine application drafts, keep the selected content in editable YAML, and review the rendered PDF before acceptance.
+description: Turn a job posting into a tailored CV and, when requested, a cover letter (lettre de présentation). Use for a posting supplied as a link, file or pasted text, for a letter added to an existing application, or to build, revise or resume a reference or job CV.
 ---
 
 # Build a CV
 
 Work in the user's language in their private workspace. If the current folder is the toolkit checkout, ask where to keep their files. Keep personal material out of the toolkit and public examples. Do not publish, commit, or send it as part of this workflow.
 
+For “Voici une offre, fais-moi un CV”, coordinate the application through a checked CV preview. Add a complete letter when requested, in the same turn or later. The user supplies the posting once. Run the companion skills at the steps below and continue here with their results.
+
 ## Resume or choose the application
 
-Read `career.md`, the relevant `reference/` or application files, and their `status.md`. Resume an existing draft; otherwise start from the accepted YAML. Keep existing paths, chosen layout, editorial decisions, provenance and accepted files. Older workspaces may keep status in `career.md`; carry those decisions forward when first writing a separate status file.
+Read `career.md`, the relevant `reference/` or application files, and their `status.md`. When resuming, use that reference or application's own draft, or its accepted YAML if the draft is missing. Keep existing paths, chosen layout, editorial decisions, provenance and accepted files. Older workspaces may keep status in `career.md`; carry those decisions forward when first writing a separate status file.
 
 On resumption, reconcile the draft and any presented versions with the latest explicit facts and corrections in `career.md`, for either a reference or a job CV. Carry confirmed corrections into the editable draft and explain the changed wording; keep earlier labeled passages and accepted files intact. A correction that supersedes an earlier claim is resolved evidence, not a question to ask again. Keep genuinely unresolved contradictions open and clarify those that affect the requested CV.
 
@@ -21,9 +23,19 @@ When importing a document or recalling experience, use the installed `career-rec
 
 Read [the YAML contract](references/yaml.md) before editing. Use [the fictional example](assets/example.yaml) for structure only. Preserve date precision and individual versus team contributions. Keep a standalone skill unattributed to an employer unless the user confirms the link.
 
-Use `job-research` for the first pass before choosing experiences for a job. On resumption, read the saved research note beside the posting; return to the research skill for specific leads that could change a choice or its wording. If the skill is unavailable, continue using the posting, career record and available research.
+For a job, establish the target from the user's request. Read the complete posting or recruiter brief and any application research already available. When both a message and a posting are supplied, keep track of which source establishes each priority. If their connection is uncertain, follow the user's stated target and ask which to use only when the choice is unclear and would change the CV.
 
-For a job, identify the responsibilities, requirements and preferences in the posting. Build the YAML from the strongest examples in `career.md` for those priorities. Keep background roles brief when they explain the timeline. Include an optional project, activity or bullet only when you can say what it demonstrates for this job. In the job's status, link the posting and the evidence for the main choices. An editorial cut applies only to this application.
+For a new target, invoke the installed `job-research` skill before choosing experiences or writing either document. Give it the posting, full available career record and private application directory. Read the note it saves beside the posting and follow its sources when selecting examples. On resumption, reuse that note and invoke the skill for a missing first pass or a lead that could change the CV or letter. If the skill is unavailable, tell the user and continue from the posting, career sources and existing research, identifying any unverified employer context.
+
+When the user adds only a letter to an existing application, go directly from the research note and current career facts to [writing the letter](references/cover-letter.md).
+
+For a new application, search the person's available CVs, including prior applications and imported CVs, following their instructions on which sources to use. Unless they choose a base, start from the CV whose actual passages best demonstrate the target responsibilities. Compare the work described, even across different titles or industries. If no prior application fits, use the reference CV if available, otherwise draft from the career record. Link the chosen base and why it fits in the new application's status.
+
+Build on that base in the new application's own draft. Keep accurate, relevant passages in their existing wording and order where the requested language permits. Remove former-target details and change, move or add passages where the new offer or a factual correction warrants it. Search other CVs for stronger passages and the full career record and supporting sources for examples the base overlooked, including earlier roles and personal projects. Check reused claims against the latest explicit facts and corrections. Reconcile newly discovered facts with their source through `career-record` so later applications can use them.
+
+Distinguish a demonstrated contribution, a related example, a skill listed without an example, and a gap. In the job status, link the target and evidence behind the main choices. Keep material gaps or questions there. An editorial cut applies only to this application.
+
+Lead the profile with the strongest supported fit for the work. Give space to the examples that show it: what problem mattered, what the person proposed, decided or implemented, with whom, and what changed. Choose the details that explain the contribution. Keep background roles brief when they explain the timeline. Include a project when it supplies relevant evidence, identify its setting, and distinguish what was built, tested or used in production.
 
 Use the posting's terminology at the precision the facts support. If it asks for PostgreSQL and the record says SQL, keep “SQL”. Ask which database only if the answer would change the application. Record factual corrections with their source in `career.md`.
 
@@ -31,9 +43,11 @@ For a reference CV, check every substantive source section and resolve unexplain
 
 Save the editable draft, show it early, and work through material questions one at a time. Keep pending editorial questions in `status.md`. Link factual questions there to `career.md` and close them when answered. Before presenting the draft for acceptance, check it against the latest explicit facts again. Preserve the accepted YAML and PDF throughout revision.
 
+If the request includes a letter, [draft and check the letter](references/cover-letter.md) from the same evidence. Deliver it alongside the CV preview even when the choice of CV passages or final acceptance is still open.
+
 ## Offer wording for a job application
 
-For each new application, offer at least two versions of the tailored content. Shared facts, dates and sections can appear once. On resumption, use the versions already shown. Apply a specific revision directly unless the user asks for alternatives.
+For each new application, offer at least two versions of the tailored content. Give the writers the same selected base and evidence. Focus alternatives on the passages that need tailoring and present shared text once. On resumption, use the versions already shown. Apply a specific revision directly unless the user asks for alternatives.
 
 Before drafting, read the private workspace's existing editorial preferences file (default `redaction.md` at its root). Use the entry for this tool and the requested kind and language of CV. Respect the user's stated scope for other writing preferences.
 
@@ -41,7 +55,9 @@ Before drafting, read the private workspace's existing editorial preferences fil
 - **Preferred writer.** Give that writer alone the drafting task for all wording variants. If unavailable, disclose which available writer is filling in for this application and keep the saved preference.
 - **Writer comparison.** Compare again on request. At the start of a new application, if the preferred writer and a distinct alternative are available, offer an optional comparison when a calendar month has elapsed since the last completed comparison for this tool and scope, or if the host exposes a new relevant model or version since then. If the saved preference predates comparison records, offer a first comparison when possible. Use the preferred writer unless the user opts in; a declined offer applies to the whole application. An unchanged alias with no visible version leaves the monthly check in effect.
 
-Keep comparisons inside the current host. When presenting a comparison, identify the writer behind each label so the user can explicitly choose one for future applications. In the preferences file, record the date of the completed comparison, the tool and scope, and the relevant options and versions visible at the time. Treat an incomplete catalog or an opaque alias as unknown when checking for changes. Ordinary drafting, reviews and declined offers do not reset the comparison date. Check every variant against the sources, using an independent factual reviewer when available, and correct unsupported claims before presentation.
+Keep comparisons inside the current host. When presenting a comparison, identify the writer behind each label so the user can explicitly choose one for future applications. In the preferences file, record the date of the completed comparison, the tool and scope, and the relevant options and versions visible at the time. Treat an incomplete catalog or an opaque alias as unknown when checking for changes. Ordinary drafting, reviews and declined offers do not reset the comparison date.
+
+Review in both directions before presenting job wording, including a revised draft. Check claims against their sources, using an independent factual reviewer when available, and correct unsupported claims. Then read each version against the target. If a priority appears only as a keyword, or a bullet describes the symptom but leaves the person's contribution unclear, revisit the underlying example. Restore the strongest relevant detail the record supports. Treat an outside critique as a lead to check against the target, sources and user's decisions before adopting its wording or factual corrections.
 
 Save the versions in the application's directory with stable labels and identifiable passages (for example, profile A and bullet B2). Keep the text behind each presented label when preparing another version. Link them from its `status.md` so a later conversation can resolve the same labels. Show the options together and invite the user to pick a whole version, mix passages or request another wording.
 
@@ -53,7 +69,7 @@ Store a preferred writer or other cross-application preference only on the user'
 
 Reuse the selected workspace design, normally `designs/<name>/main.typ`. Use the installed `cv-design` skill to create a design from a reference or brief, extend it for selected content, or compare alternatives. Designs belong in the private workspace; the toolkit distributes no `.typ` templates. Ordinary content edits reuse the same design.
 
-Resume existing comparisons and retain both comparable PDFs and the chosen layout. If an older session records only a name such as `modern` or `classic`, use its existing PDF preview as the reference to recreate an editable workspace design with `cv-design`; disclose visible differences rather than silently choosing a new layout. When two alternatives are being compared, render the same substantive YAML through both. A selected layout remains selected until the user changes it; layout selection alone does not accept content.
+If the selected design's editable source is missing and its PDF is available, use that PDF as the reference for `cv-design` and report any visible differences. When resuming a comparison, keep the existing previews and use the same YAML for each alternative. Keep the selected layout until the user chooses another. Confirm content acceptance separately.
 
 ## Render, check and accept
 
@@ -67,6 +83,6 @@ Every path is absolute or relative to the invocation's working directory. Replac
 
 Compare extracted PDF text with every selected substantive section and populated field, including custom sections, dates, contact details and link text; check hyperlink targets too. Compilation and schema validation alone do not establish content coverage. Flag any populated selected content absent from the PDF and resolve it by fixing the design or obtaining an explicit editorial omission. Omitted or empty optional sections must have no heading.
 
-Inspect the actual PDF pages for clipping, broken characters, awkward breaks and pagination. Fix and rerender before presenting a checked preview. When comparing layouts, inspect both and explain differences visible with this content. If rendering, text extraction or visual inspection is unavailable, save the editable work and state the exact unchecked step; do not describe it as verified.
+Inspect the actual PDF pages for clipping, broken characters, awkward breaks and pagination. Fix and rerender before presenting a checked preview. When comparing layouts, explain the differences visible in the previews. If rendering, text extraction or visual inspection is unavailable, save the editable work and state the exact unchecked step; do not describe it as verified.
 
 Once content is accepted, the design is selected, and omissions are resolved, copy the draft and its reviewed preview to the designated accepted paths (normally `cv.yaml` and `cv.pdf` in the reference or application directory). Record acceptance, design path and editorial decisions in its status. Link the PDF and YAML and retain the reusable design. If paused, link the draft and identify the next open question.

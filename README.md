@@ -7,10 +7,10 @@ Choose a skill for your task and install it in the project where you want to use
 | [career-record](skills/cv/career-record/SKILL.md) | Import an existing CV, add an experience, or correct a fact in your private career record. |
 | [cv-design](skills/cv/cv-design/SKILL.md) | Recreate a layout from a document or create an original design. Keep the reusable Typst files in your own workspace. |
 | [job-research](skills/cv/job-research/SKILL.md) | Research a posting against the full career record. Save evidence that the CV and cover-letter writers can reuse. |
-| [cv-builder](skills/cv/cv-builder/SKILL.md) | Build a reference CV or a job application from selected facts. Review the PDF in your chosen design and keep the editable YAML. |
-| [dead-surface-audit](skills/dead-surface-audit/SKILL.md) | Investigate code kept alive by tests and identify callers that still depend on it. |
-| [port-by-contract](skills/port-by-contract/SKILL.md) | Capture the behavior a port or rewrite needs to preserve. Invoke this skill explicitly. |
-| [test-quality-review](skills/test-quality-review/SKILL.md) | Review tests for regression coverage, weak assertions and redundant cases. |
+| [cv-builder](skills/cv/cv-builder/SKILL.md) | Turn a job posting into a researched CV and an optional cover letter, or build a reference CV. Review the PDF and keep the editable YAML. |
+| [dead-surface-audit](skills/dead-surface-audit/SKILL.md) | Trace callers and compatibility commitments to decide whether an alias, wrapper or entrypoint still serves a supported behavior. The audit reports evidence and a recommended action for each surface. |
+| [port-by-contract](skills/port-by-contract/SKILL.md) | Document the behavior a rewrite must preserve, design a target from those contracts, or check an implementation against them. Invoke explicitly with `$port-by-contract`. |
+| [test-quality-review](skills/test-quality-review/SKILL.md) | Find weak assertions, redundant tests and missing regression cases in a diff, a named feature or a broader suite. Get findings with risks and suggested fixes. |
 
 ## Install a skill
 
@@ -28,10 +28,17 @@ npx skills add /path/to/checkout/skills/cv --skill '*'
 
 The CLI installs each skill under its own name in the selected agent. Add `--global` to make the selected skills available across projects.
 
+## Example requests for a codebase
+
+- “Use `$dead-surface-audit` to find out whether anything outside the tests still uses the old CLI wrapper. Which callers would break if we removed it?”
+- “Use `$port-by-contract` to extract the retry and recovery rules from our Python worker before we port it to Go.”
+- “Use `$test-quality-review` on this diff. Would the new tests catch a second charge if a payment request were retried?”
+
 ## Use the CV kit
 
 In your private working folder, describe the task in your own words:
 
+- “Voici l’offre d’emploi. Fais-moi un CV et une lettre de présentation.” Paste the posting, attach it, or give its URL. The builder runs `job-research` against your career record, uses the findings to tailor the CV, and delivers a checked PDF preview, editable YAML and the requested letter. Ask for just the CV to receive it on its own. You can add the letter later in the same application.
 - “Here is an older CV. Add any missing experience to my career record.” You can also add a project or correct a date through conversation.
 - “I like the layout of this document. Make a reusable CV design from it.” You can also describe an original design or compare two designs using the same CV.
 - “Use my design and highlight my relevant projects for this job.” Each application has its own YAML.
