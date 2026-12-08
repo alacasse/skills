@@ -92,9 +92,11 @@ language tags or guarantee support in the chosen design.
 
 ## Dates and factual limits
 
-`start` and `end` are display strings (e.g. `"2024"`, `"May 2024"`, or
-`"Date to confirm"`). Their precision must match the evidence. They are not
-parsed, completed, translated, or inferred. `ongoing: true` is the only way to
+`start` and `end` are display strings. For employment starting on May 14, 2024,
+write `"May 2024"` by default or `"May 14, 2024"` when the user requests days
+for that CV. A source that gives only `"2024"` supports only that year. For
+other dates, preserve the supplied precision. The renderer passes these strings
+to the design without parsing, completing or translating them. `ongoing: true` is the only way to
 show the design's localized ongoing label (e.g. `Present` / `En cours`) without a start date, or `Since` / `Depuis` with
 a known start; it cannot coexist with `end`. A lone start or end is explicitly
 labelled `Start` / `Début` or `End` / `Fin`. Completely unknown dates are omitted

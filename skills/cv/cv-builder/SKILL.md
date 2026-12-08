@@ -29,7 +29,9 @@ When importing a document or recalling experience, use the installed `career-rec
 
 ## Draft and clarify
 
-Read [the YAML contract](references/yaml.md) before editing. Use [the fictional example](assets/example.yaml) for structure only. Preserve date precision and individual versus team contributions. Keep a standalone skill unattributed to an employer unless the user confirms the link.
+Read [the YAML contract](references/yaml.md) before editing. Use [the fictional example](assets/example.yaml) for structure only. In reference and job CVs, write employment start and end dates as month and year by default. Include known days when the user requests them. For each date, use only the precision supported by the career record: if only the year is known, show the year. Honor any date wording the user has chosen for that CV and keep the full source dates in the career record.
+
+Preserve individual versus team contributions. Keep a standalone skill unattributed to an employer unless the user confirms the link.
 
 For a job, establish the target from the user's request. Read the complete posting or recruiter brief and any application research already available. When both a message and a posting are supplied, keep track of which source establishes each priority. If their connection is uncertain, follow the user's stated target and ask which to use only when the choice is unclear and would change the CV.
 
@@ -40,6 +42,8 @@ When the user adds only a letter to an existing application, go directly from th
 For a new application, search the person's available CVs, including prior applications and imported CVs, following their instructions on which sources to use. Unless they choose a base, start from the CV whose actual passages best demonstrate the target responsibilities. Compare the work described, even across different titles or industries. If no prior application fits, use the reference CV if available, otherwise draft from the career record. Link the chosen base and why it fits in the new application's status.
 
 Build on that base in the new application's own draft. Keep accurate, relevant passages in their existing wording and order where the requested language permits. Remove former-target details and change, move or add passages where the new offer or a factual correction warrants it. Search other CVs for stronger passages and the full career record and supporting sources for examples the base overlooked, including earlier roles and personal projects. Check reused claims against the latest explicit facts and corrections. Reconcile newly discovered facts with their source through `career-record` so later applications can use them.
+
+Give the employer’s stated priorities prominence in the profile and experience examples. Build the skills section from the candidate’s documented range, including useful capabilities the posting leaves unmentioned. Compare the draft with the candidate’s reference CV when available and with the career record, especially if the base was tailored to a narrower role. Start with the headings in the candidate’s chosen reference when available. Use headings that describe every entry beneath them. Group skills when their relationship helps the reader understand the work the candidate can do. Keep a single-entry heading when it makes a distinct capability easy to find. Preserve qualifiers such as professional use or limited exposure and respect the candidate’s editorial choices.
 
 Distinguish a demonstrated contribution, a related example, a skill listed without an example, and a gap. In the job status, link the target and evidence behind the main choices. Keep material gaps or questions there. An editorial cut applies only to this application.
 
@@ -91,7 +95,7 @@ Every path is absolute or relative to the invocation's working directory. Replac
 
 For each requested edition, check the wording, section headings and date labels in the rendered document against its requested language. Extend the workspace design through `cv-design` if it lacks those labels. Compare extracted PDF text with every selected substantive section and populated field, including custom sections, dates, contact details and link text; check hyperlink targets too. Compilation and schema validation alone do not establish content coverage. Flag any populated selected content absent from the PDF and resolve it by fixing the design or obtaining an explicit editorial omission. Omitted or empty optional sections must have no heading.
 
-Inspect the actual PDF pages for clipping, broken characters, awkward breaks and pagination. Fix and rerender before presenting a checked preview. When comparing layouts, explain the differences visible in the previews. If rendering, text extraction or visual inspection is unavailable, save the editable work and state the exact unchecked step; do not describe it as verified.
+Inspect the actual PDF pages for clipping, broken characters, awkward breaks and pagination. Adjust length when the rendered pages reveal a readability problem or exceed a page limit the candidate requested. Rerender any corrections before presenting a checked preview. When comparing layouts, explain the differences visible in the previews. If rendering, text extraction or visual inspection is unavailable, save the editable work and state the exact unchecked step; do not describe it as verified.
 
 For a job CV, run the [final application review](#final-application-review) on the assembled draft and its current preview before presenting them for acceptance. Include a requested letter in the same review when both are ready.
 
