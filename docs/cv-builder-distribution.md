@@ -10,6 +10,16 @@ Each application has its own content, with a separate YAML and PDF for each requ
 
 The [job research skill](job-research-skill.md) saves sourced findings for writers before experience selection. The catalog groups the five skills under `skills/cv/`. The directory is an installation source for the whole kit. Each skill keeps its own name and entry point. The design defaults to `designs/<name>/main.typ` under the private workspace and can import additional local Typst files. Existing workspace paths take precedence. The renderer accepts the selected workspace design and application YAML. The generated design can also be compiled with Typst directly.
 
+## First use with the CVGen roles · 2026-12-09
+
+**Public installation.** A fresh agent given only the candidate README installed all five skills from GitHub in an empty Codex project. Skills CLI 1.10.1 recorded revision `4c5e6414`. That public revision predates the writer guide and role files. The trial used noninteractive installation on a machine with the prerequisites already present. In separate dependency checks, importing a text CV worked with only the Python standard library. Rendering stopped when PyYAML or Typst was missing.
+
+**Local candidate.** A new Codex CLI 0.165.0 session used the five locally installed skills and the two role files copied into the test project's `.codex/agents/`. Given only a fictional old CV and posting, it produced a French one-page Letter PDF. On the second turn, the candidate chose variant A and corrected the old CV's attribution. The same writer revised the text. The new YAML and extracted PDF credited the candidate with diagnosing duplicate imports and writing the regression tests, and a colleague with applying the fix. A fresh editorial reviewer checked each version. A separate reader given only the revised PDF correctly identified both contributions. The PDF remained a draft.
+
+**Writer history.** The ordinary request selected GPT-6.1 Sol at medium effort and allowed both roles. The recorded writer call used `fork_turns="none"`. A repeat with the same request and an explicit `fork_turns="all"` instruction in a temporary copy of the skill also used `none`. Both sessions read the skill before dispatch. This host's personal Codex instructions also direct configured specialists to start in separate contexts. In a separate two-turn wording trial, explicitly requesting `fork_turns="all"` in the user's message produced a full-history writer and a follow-up to that same agent. Use that explicit request on this setup when the writer and parent model and effort match. Automatic full-history dispatch on a stock user profile remains unverified.
+
+Claude Code and Gemini CLI installation targets also received the candidate skill files in this trial. Live drafting and review were exercised in Codex. The README exercise simulated a first-time user with an agent.
+
 ## Document languages · 2026-12-02
 
 In fresh Codex trials with a fictional career record, a request in French for an English reference CV produced an English PDF. A request for both languages produced two editable CVs and two PDFs with the same facts and localized headings and dates. A separate workspace started with an accepted English edition. After adding a French draft, the English YAML and PDF retained their original hashes. These trials used a short reference CV and a workspace-owned Typst design. The [YAML contract](../skills/cv/cv-builder/references/yaml.md#fields) describes the language tag and the design's responsibility for localized labels.
@@ -38,7 +48,7 @@ Earlier local tests used Skills CLI 1.5.22 to install both agent targets and ren
 
 ## Design decision for CV drafting · 2026-12-01
 
-For each application, the proposed workflow gives the user several drafts based on the same posting and career facts. The coordinating agent discovers which writers or models the current tool can call. The distributed skill can describe the task without naming a preferred provider or model. A reviewer may check each draft against the sources and flag factual errors for correction before the user sees it.
+For each application, the proposed workflow gives the user several drafts based on the same posting and career facts. The coordinating agent discovers which writers or models the current tool can call. The [writer guide](../skills/cv/cv-builder/references/writer.md) suggests a starting point for the first comparison. The user chooses whether to save a preference. A reviewer may check each draft against the sources and flag factual errors for correction before the user sees it.
 
 The user can choose a whole version or select passages across versions. The coordinator assembles the selections, smooths the transitions, and shows the complete CV for acceptance. Record the selections with the application and include the user's reason when they give one. An earlier selection still leaves the user a choice of versions on the next application. Save a preference for future applications when the user asks for it to apply again.
 

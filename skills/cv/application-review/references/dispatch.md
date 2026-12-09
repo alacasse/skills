@@ -1,6 +1,6 @@
 # Dispatch an independent application review
 
-Use the current host's subagent tool to start a new general-purpose reader with access to the application files and rendered pages. For Codex `spawn_agent`, use `agent_type="default"` and `fork_turns="none"` when those parameters are exposed. On another host, use its equivalent fresh-context task. Give the reader a read-only assignment. Start a new agent even if a writer or factual reviewer from an earlier stage is still available.
+Start a fresh editorial reviewer in the current host with access to the application files and rendered pages. In Codex, prefer `agent_type="writing_reviewer"` when the role is available. Otherwise use `agent_type="default"` with the editorial brief below. Set `fork_turns="none"` for either role when exposed. On another host, use its equivalent fresh-context task. Give the reader a read-only assignment. Start a new agent even if a writer or factual reviewer from an earlier stage is still available.
 
 Build the assignment from the current files. A brief can be as short as:
 

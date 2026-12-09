@@ -15,13 +15,17 @@ Choose a skill for your task and install it in the project where you want to use
 
 ## Install a skill
 
-Use Node.js 22.20 or later and npm. Run the command in the project where you want to use the skill. For example, install the five CV skills in your private CV workspace to go from an old CV or an interview to a finished PDF:
+Use Node.js 22.20 or later and npm. For the CV kit, choose a private folder dedicated to your CVs and applications. Reuse your existing CV folder or create one as shown below. Run the installer inside that folder so the skills, your career record and your application drafts are available in the same project.
 
 ```sh
+mkdir -p "$HOME/mon-cv"
+cd "$HOME/mon-cv"
 npx skills add alacasse/skills --skill career-record cv-design job-research application-review cv-builder
 ```
 
-Choose your agent in the installer, or pass `--agent` with its name (for example, `claude-code` or `codex`). To install the whole CV kit from a local checkout, point the CLI at its subdirectory:
+Choose your agent in the installer, or pass `--agent` with its name (for example, `claude-code` or `codex`). Open that same folder as a project in your chosen agent. For your first application, put your old CV and the posting there and ask “Voici mon ancien CV et l’offre. Prépare mon CV en français et donne-moi un PDF à relire.” Return to the same project for the next posting so the agent can reuse your career record and design. To generate the PDF, see [CV tools](#cv-tools).
+
+To install the whole CV kit from a local checkout, point the CLI at its subdirectory:
 
 ```sh
 npx skills add /path/to/checkout/skills/cv --skill '*'
@@ -36,6 +40,8 @@ The CLI installs each skill under its own name in the selected agent. Add `--glo
 - “Use `$test-quality-review` on this diff. Would the new tests catch a second charge if a payment request were retried?”
 
 ## Use the CV kit
+
+The [writer and reviewer guide](skills/cv/cv-builder/references/writer.md) includes model suggestions and two reusable roles from CVGen. The writer follows your corrections through revisions. A fresh editorial reviewer reads the result as a recruiter or hiring manager would.
 
 Before sending your CV or cover letter, read it alongside the posting. Is your strongest relevant work easy to find? Could someone mistake a short assignment or a personal project for years of professional experience? Check who did what and where. Read the wording aloud and rewrite anything you would have to explain or would never say in an interview. Even after an AI review, the kit cannot guarantee the quality of the writing or an interview.
 
