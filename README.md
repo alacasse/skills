@@ -9,6 +9,7 @@ Choose a skill for your task and install it in the project where you want to use
 | [job-research](skills/cv/job-research/SKILL.md) | Research a posting against the full career record. Save evidence that the CV and cover-letter writers can reuse. |
 | [application-review](skills/cv/application-review/SKILL.md) | Review a CV, a cover letter, or both for editorial quality and factual support without editing the documents. |
 | [cv-builder](skills/cv/cv-builder/SKILL.md) | Turn a job posting into a researched CV and an optional cover letter, or build a reference CV. Review the PDF and keep the editable YAML. |
+| [codex-role-setup](skills/codex-role-setup/SKILL.md) | Install Architect or a custom role with its own launch skill and a new-chat action for Linux Codex Desktop. |
 | [dead-surface-audit](skills/dead-surface-audit/SKILL.md) | Trace callers and compatibility commitments to decide whether an alias, wrapper or entrypoint still serves a supported behavior. The audit reports evidence and a recommended action for each surface. |
 | [port-by-contract](skills/port-by-contract/SKILL.md) | Document the behavior a rewrite must preserve, design a target from those contracts, or check an implementation against them. Invoke explicitly with `$port-by-contract`. |
 | [test-quality-review](skills/test-quality-review/SKILL.md) | Find weak assertions, redundant tests and missing regression cases in a diff, a named feature or a broader suite. Get findings with risks and suggested fixes. |
@@ -32,6 +33,20 @@ npx skills add /path/to/checkout/skills/cv --skill '*'
 ```
 
 The CLI installs each skill under its own name in the selected agent. Add `--global` to make the selected skills available across projects.
+
+## Set up a Codex role
+
+Install the setup skill once for your user with Node.js 22.20+ and npm.
+
+```sh
+npx skills add alacasse/skills --skill codex-role-setup --agent codex --global
+```
+
+In Codex, try “Use `$codex-role-setup` to install Architect in this project” or “Install a personal read-only role named API Review using my review.md instructions and add its action here.” The setup skill includes the Architect prompt and all installer scripts. No separate configuration repository is required.
+
+Run `$architect` or choose **Run: Architect** in the project to open an empty role chat. Send your first message there. A personal [CLI profile](https://learn.chatgpt.com/docs/config-file/config-advanced#profiles) also works with `codex --profile architect`. Ordinary chats keep their settings.
+
+The launcher targets Linux Desktop with Python 3.11+, Git, `xdg-open` and the registered `codex://` handler. It uses experimental [app-server](https://learn.chatgpt.com/docs/app-server) operations. See [setup and compatibility](skills/codex-role-setup/SKILL.md) for custom paths, [local environments](https://learn.chatgpt.com/docs/environments/local-environment) and all-project installation.
 
 ## Example requests for a codebase
 

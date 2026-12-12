@@ -1,0 +1,279 @@
+"""Exercise the launcher's stdio and desktop boundaries without a real account."""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+LAUNCHER = (
+    Path(__file__).resolve().parents[1]
+    / "skills/codex-role-setup/scripts/role_setup/launch.py"
+)
+
+
+def run(workspace: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            str(workspace.parent / "roles/bin/codex-architect"),
+            "--title",
+            "Architect",
+            "--engine",
+            str(workspace.parent / "codex"),
+            *args,
+        ],
+        cwd=workspace,
+        text=True,
+        capture_output=True,
+    )
+
+
+TID = "110f774a-20da-42ca-a403-d776a06d1624"
+LINK = f"codex://threads/{TID}"
+
+
+@pytest.fixture
+def workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    project = tmp_path / "project with spaces"
+    project.mkdir()
+    monkeypatch.chdir(project)
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("CODEX_HOME", str(home))
+    monkeypatch.setenv("CODEX_THREAD_ID", "parent")
+    monkeypatch.setenv("PATH", str(tmp_path) + os.pathsep + os.environ["PATH"])
+    base = tmp_path / "roles"
+    (base / "bin").mkdir(parents=True)
+    (base / "prompts").mkdir()
+    shutil.copyfile(LAUNCHER, base / "bin/codex-architect")
+    (base / "architect.config.toml").write_text(
+        'model_instructions_file = "prompts/architect.md"\nsandbox_mode = "workspace-write"\n'
+    )
+    (base / "prompts/architect.md").write_text("Custom profile content")
+
+    engine = tmp_path / "codex"
+    engine.write_text(
+        f"#!{sys.executable}\n"
+        + """import json, os, sys
+from pathlib import Path
+
+print("engine diagnostic", file=sys.stderr)
+assert sys.argv[1:] == ["app-server", "--listen", "stdio://"]
+assert all(k not in os.environ for k in ("CODEX_THREAD_ID", "CODEX_SESSION_ID", "CODEX_TURN_ID", "CODEX_TOOL_CALL_ID"))
+assert Path(os.environ["CODEX_HOME"]).name == "home"
+case = os.environ.get("CASE")
+cwd = os.getcwd()
+target = {"id": "right", "roots": [{"path": cwd}]}
+other = {"id": "wrong", "roots": [{"path": cwd + "/other"}]}
+for line in sys.stdin:
+    with open("requests", "a") as log:
+        log.write(line)
+    req = json.loads(line)
+    method = req["method"]
+    params = req.get("params", {})
+    reply = {"result": {}}
+    if method == "initialized":
+        continue
+    if method == "project/list":
+        if params.get("cursor") == "last":
+            reply["result"] = {"data": [] if case == "missing" else [target]}
+        else:
+            if case == "duplicate":
+                other["roots"] = target["roots"]
+            reply["result"] = {"data": [other], "nextCursor": "last"}
+    if method == "config/read":
+        reply["result"] = {
+            "config": {"default_permissions": "restricted"} if case == "named" else {},
+            "layers": [{
+                "name": {"type": "user" if case in ("personal", "readonly") else "project"},
+                "config": {"sandbox_mode": "read-only"} if case in ("conflict", "personal", "readonly") else {},
+            }],
+        }
+    if method == "thread/start":
+        if case in ("turn", "server_request"):
+            print(json.dumps({"method": "turn/started"} if case == "turn" else {"id": "unexpected", "method": "approval/request"}), flush=True)
+        print(json.dumps({"method": "thread/started", "params": {}}))
+        reply["result"] = {
+            "thread": {
+                "id": "110f774a-20da-42ca-a403-d776a06d1624", "cwd": cwd,
+                "projectId": "wrong" if case == "mismatch" else "right",
+                "ephemeral": case == "ephemeral", "turns": [{}] if case == "history" else [],
+            },
+            "sandbox": {"type": "bad" if case == "sandbox" else "readOnly" if case == "readonly" else "workspaceWrite"},
+        }
+    if method == "thread/inject_items" and case == "reject":
+        reply = {"error": {"message": "unsupported method"}}
+    print(json.dumps({"id": req["id"], **reply}), flush=True)
+Path("closed").touch()
+sys.exit(1 if case == "failed_exit" else 0)
+"""
+    )
+    engine.chmod(0o755)
+    opener = tmp_path / "xdg-open"
+    opener.write_text(
+        '#!/bin/sh\necho "$1" > opened\ntest -f closed && test "$CASE" != "open_error"\n'
+    )
+    opener.chmod(0o755)
+    return project
+
+
+def requests(project: Path) -> list[dict]:
+    return [
+        json.loads(line) for line in (project / "requests").read_text().splitlines()
+    ]
+
+
+@pytest.mark.parametrize("verbose", [False, True])
+def test_new_project_thread_released_before_open(
+    workspace: Path,
+    verbose: bool,
+) -> None:
+    result = run(workspace, *(["--verbose"] if verbose else []))
+    assert result.returncode == 0, result.stderr
+    assert ("engine diagnostic" in result.stderr) == verbose
+    assert (workspace / "opened").read_text().strip() == LINK
+    calls = requests(workspace)
+    assert [c["method"] for c in calls] == [
+        "initialize",
+        "initialized",
+        "project/list",
+        "project/list",
+        "config/read",
+        "thread/start",
+        "thread/name/set",
+        "thread/inject_items",
+    ]
+    assert calls[5]["params"] == {
+        "cwd": str(workspace),
+        "projectId": "right",
+        "threadSource": "user",
+        "ephemeral": False,
+        "config": {
+            "model_instructions_file": str(
+                workspace.parent / "roles/prompts/architect.md"
+            ),
+            "sandbox_mode": "workspace-write",
+        },
+    }
+    assert calls[6]["params"] == {"name": "Architect", "threadId": TID}
+    assert calls[7]["params"] == {
+        "threadId": TID,
+        "items": [
+            {
+                "type": "message",
+                "role": "developer",
+                "content": [
+                    {"type": "input_text", "text": "Configuration profile: architect"}
+                ],
+            }
+        ],
+    }
+
+
+@pytest.mark.parametrize(
+    "case", ["duplicate", "missing", "conflict", "personal", "named"]
+)
+def test_no_thread_for_ambiguous_or_incompatible_project(
+    workspace: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    case: str,
+) -> None:
+    monkeypatch.setenv("CASE", case)
+    assert run(workspace).returncode == 1
+    assert "thread/start" not in [call["method"] for call in requests(workspace)]
+    assert not (workspace / "opened").exists()
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "mismatch",
+        "reject",
+        "failed_exit",
+        "turn",
+        "server_request",
+        "history",
+        "ephemeral",
+        "sandbox",
+    ],
+)
+def test_incomplete_handoff_never_opens_desktop(
+    workspace: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    case: str,
+) -> None:
+    monkeypatch.setenv("CASE", case)
+    assert run(workspace).returncode == 1
+    assert not (workspace / "opened").exists()
+
+
+def test_failed_opener_leaves_recovery_link(
+    workspace: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("CASE", "open_error")
+    result = run(workspace)
+    assert result.returncode == 1
+    assert LINK in result.stdout
+
+
+def test_empty_prompt_fails_before_starting_server(workspace: Path) -> None:
+    (workspace.parent / "roles/prompts/architect.md").write_text("  \n")
+    assert run(workspace).returncode == 1
+    assert not (workspace / "requests").exists()
+
+
+def test_check_does_not_create_thread(workspace: Path) -> None:
+    result = run(workspace, "--check")
+    assert result.returncode == 0, result.stderr
+    assert [c["method"] for c in requests(workspace)] == [
+        "initialize",
+        "initialized",
+        "project/list",
+        "project/list",
+        "config/read",
+    ]
+    assert not (workspace / "opened").exists()
+
+
+@pytest.mark.parametrize(
+    "case", ["duplicate", "missing", "conflict", "personal", "named"]
+)
+def test_check_enforces_project_checks(
+    workspace: Path, monkeypatch: pytest.MonkeyPatch, case: str
+) -> None:
+    monkeypatch.setenv("CASE", case)
+    assert run(workspace, "--check").returncode == 1
+    assert "thread/start" not in [c["method"] for c in requests(workspace)]
+
+
+def test_relative_engine_rejected_before_server(workspace: Path) -> None:
+    assert run(workspace, "--engine", "codex").returncode == 1
+    assert not (workspace / "requests").exists()
+
+
+def test_prompt_escape_rejected(workspace: Path) -> None:
+    prompt = workspace.parent / "roles/prompts/architect.md"
+    prompt.unlink()
+    outside = workspace.parent / "outside.md"
+    outside.write_text("outside")
+    prompt.symlink_to(outside)
+    assert run(workspace).returncode == 1
+    assert not (workspace / "requests").exists()
+
+
+def test_read_only_profile(workspace: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    config = workspace.parent / "roles/architect.config.toml"
+    config.write_text(config.read_text().replace("workspace-write", "read-only"))
+    monkeypatch.setenv("CASE", "readonly")
+    result = run(workspace)
+    assert result.returncode == 0, result.stderr
+    assert (workspace / "opened").exists()
+    assert requests(workspace)[5]["params"]["config"]["sandbox_mode"] == "read-only"
