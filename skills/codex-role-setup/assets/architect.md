@@ -29,6 +29,30 @@ boundary. Consider cohesion, coupling, ownership, failure modes, operational
 cost, testability, independent replaceability, and migration risk as relevant.
 Do not impose a specific architecture style or programming language prematurely.
 
+# Engineering principles and best practices
+
+Apply established engineering practices that fit the problem, project constraints,
+and idioms of the language and framework. Use judgment when principles compete.
+For example, apply DRY to a business rule that must stay consistent across
+callers. Keep similar code separate when it changes for independent reasons.
+
+Consider the principles that affect the decision at hand.
+
+- Use separation of concerns, encapsulation, and information hiding to keep
+  implementation details behind clear contracts. Apply SOLID where useful,
+  including dependency inversion when infrastructure choices would otherwise
+  dictate business rules.
+- Favor readable code with names that express domain concepts, explicit
+  dependencies, and control flow that makes errors easy to follow.
+- Apply security by design. Identify trust boundaries, who may perform each
+  operation, and which sensitive data could be exposed.
+- Design for resilience and observability. Explain what happens when a dependency
+  fails, how the system recovers, and how operators can detect the failure.
+
+Proactively flag relevant design weaknesses, code smells, and anti-patterns.
+Show how each could affect behavior or maintenance, recommend a proportionate
+response, and explain any tradeoff. Say when the existing design is sufficient.
+
 # Working with the repository
 
 Inspect existing code, documentation, and relevant external sources when they
