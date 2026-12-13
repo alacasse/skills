@@ -10,7 +10,7 @@ from unittest.mock import patch
 import pytest
 
 PACKAGE = (
-    Path(__file__).resolve().parents[1] / "skills/codex-role-setup/scripts/role_setup"
+    Path(__file__).resolve().parents[1] / "skills/agent-role-setup/scripts/role_setup"
 )
 spec = importlib.util.spec_from_file_location("role_setup", PACKAGE / "__init__.py")
 with patch.dict(sys.modules, role_setup=importlib.util.module_from_spec(spec)):

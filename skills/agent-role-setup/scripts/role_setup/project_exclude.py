@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 TARGET = Path(".codex/environments/environment.toml")
+# Keep the original markers so existing Codex exclusions remain removable.
 _BEGIN = "# BEGIN codex-role-setup project environment exclusion"
 _END = "# END codex-role-setup project environment exclusion"
 
@@ -76,7 +77,7 @@ class GitExclude:
         remainder = data.replace(self._block, b"")
         if self._begin.encode() in remainder or self._end.encode() in remainder:
             raise ValueError(
-                f"Conflicting codex-role-setup exclusion block: {self.path}"
+                f"Conflicting agent-role-setup exclusion block: {self.path}"
             )
         return data
 

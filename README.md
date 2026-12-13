@@ -9,7 +9,7 @@ Choose a skill for your task and install it in the project where you want to use
 | [job-research](skills/cv/job-research/SKILL.md) | Research a posting against the full career record. Save evidence that the CV and cover-letter writers can reuse. |
 | [application-review](skills/cv/application-review/SKILL.md) | Review a CV, a cover letter, or both for editorial quality and factual support without editing the documents. |
 | [cv-builder](skills/cv/cv-builder/SKILL.md) | Turn a job posting into a researched CV and an optional cover letter, or build a reference CV. Review the PDF and keep the editable YAML. |
-| [codex-role-setup](skills/codex-role-setup/SKILL.md) | Install Architect or a custom role with its own launch skill and a new-chat action for Linux Codex Desktop. |
+| [agent-role-setup](skills/agent-role-setup/SKILL.md) | Set up Architect, Teacher or a custom primary role for Codex, Claude Code, Antigravity or Gemini CLI. |
 | [dead-surface-audit](skills/dead-surface-audit/SKILL.md) | Trace callers and compatibility commitments to decide whether an alias, wrapper or entrypoint still serves a supported behavior. The audit reports evidence and a recommended action for each surface. |
 | [port-by-contract](skills/port-by-contract/SKILL.md) | Document the behavior a rewrite must preserve, design a target from those contracts, or check an implementation against them. Invoke explicitly with `$port-by-contract`. |
 | [test-quality-review](skills/test-quality-review/SKILL.md) | Find weak assertions, redundant tests and missing regression cases in a diff, a named feature or a broader suite. Get findings with risks and suggested fixes. |
@@ -34,19 +34,124 @@ npx skills add /path/to/checkout/skills/cv --skill '*'
 
 The CLI installs each skill under its own name in the selected agent. Add `--global` to make the selected skills available across projects.
 
-## Set up a Codex role
+## Set up a primary conversation role
 
-Install the setup skill once for your user with Node.js 22.20+ and npm.
+[Architect](skills/agent-role-setup/assets/architect.md) explores tradeoffs
+with you. It can delegate research on standards and industry practice, check
+sources and maintain requested documentation on disk. It can also produce
+diagrams, prototypes and interface skeletons within the scope you request.
+Approving a design leaves production implementation for an explicit
+request.
+
+[Teacher](skills/agent-role-setup/assets/teacher.md) helps experienced backend
+engineers practice design, debugging and technical interviews. It starts from
+your reasoning, asks at most one substantive question at a time and gives
+worked solutions on request. It defaults to Quebec French with English
+engineering terms and uses English for written interview practice.
+
+Each role guides a new conversation within existing permissions. Ordinary
+chats keep their defaults.
+
+Install the [setup skill](skills/agent-role-setup/SKILL.md) in your project.
+Choose one host, for example Claude Code.
 
 ```sh
-npx skills add alacasse/skills --skill codex-role-setup --agent codex --global
+npx skills add alacasse/skills --skill agent-role-setup --agent claude-code
 ```
 
-In Codex, try “Use `$codex-role-setup` to install Architect in this project” or “Install a personal read-only role named API Review using my review.md instructions and add its action here.” The setup skill includes the Architect prompt and all installer scripts. No separate configuration repository is required.
+Other [Skills CLI hosts](https://github.com/vercel-labs/skills/blob/main/docs/agents.md)
+include `codex`, `antigravity` and `gemini-cli`. Add `--global` for personal skill discovery.
+Then ask “Set up Architect for Claude Code in this project” or “Install a
+personal Antigravity role named API Review using my review.md instructions.”
+You can also ask “Install Teacher for my Codex account.” The skill includes
+the installer and both prompts. No checkout is needed.
 
-Run `$architect` or choose **Run: Architect** in the project to open an empty role chat. Send your first message there. A personal [CLI profile](https://learn.chatgpt.com/docs/config-file/config-advanced#profiles) also works with `codex --profile architect`. Ordinary chats keep their settings.
+**Direct setup on Fedora** requires Python 3.11+. From the project root, after
+the Claude Code skill installation above, preview the project role, review the
+changes, then apply and check it. Launch separately when ready.
 
-The launcher targets Linux Desktop with Python 3.11+, Git, `xdg-open` and the registered `codex://` handler. It uses experimental [app-server](https://learn.chatgpt.com/docs/app-server) operations. See [setup and compatibility](skills/codex-role-setup/SKILL.md) for custom paths, [local environments](https://learn.chatgpt.com/docs/environments/local-environment) and all-project installation.
+```sh
+skill="$PWD/.claude/skills/agent-role-setup"
+python3 -EsB "$skill/scripts/install.py" --target claude-code --scope project --project "$PWD"
+python3 -EsB "$skill/scripts/install.py" --target claude-code --scope project --project "$PWD" --apply
+python3 -EsB "$skill/scripts/install.py" --target claude-code --scope project --project "$PWD" --status
+claude --system-prompt-file "$PWD/.claude/roles/architect.md" --name=Architect
+```
+
+`--agent` chooses the setup skill's host. `--target` selects the client to
+configure. A single installed copy can serve all targets. For project installs
+in Codex, Antigravity or Gemini CLI use `skill="$PWD/.agents/skills/agent-role-setup"`.
+Choose the target and scope arguments below for each installer invocation.
+
+| Client | Project arguments | Personal arguments | Launch a new conversation |
+| --- | --- | --- | --- |
+| [Codex](skills/agent-role-setup/references/codex.md) | `--target codex --scope project --project "$PWD"` | `--target codex --scope user --no-action` | In Codex use `$architect` or the configured **Run: Architect** action. For a personal [CLI profile](https://learn.chatgpt.com/docs/config-file/config-advanced#profiles) use `codex --profile architect`. |
+| [Claude Code](skills/agent-role-setup/references/clients.md#claude-code) | `--target claude-code --scope project --project "$PWD"` | `--target claude-code --scope user` | Use the command above. For a personal file use `claude --system-prompt-file "$HOME/.claude/roles/architect.md" --name=Architect`. |
+| [Antigravity](skills/agent-role-setup/references/clients.md#antigravity) | `--target antigravity --scope project --project "$PWD"` | `--target antigravity --scope user` | Select Architect in the App or check `agy agents` and run `agy --agent architect`. IDE primary selection is unverified. |
+| [Gemini CLI](skills/agent-role-setup/references/clients.md#gemini-cli) (eligible accounts) | `--target gemini-cli --scope project --project "$PWD"` | `--target gemini-cli --scope user` | `GEMINI_SYSTEM_MD="$PWD/.gemini/roles/architect.md" gemini` or use `$HOME` in place of `$PWD` for a personal role. |
+
+**To use Teacher** on any client, add `--builtin teacher` to preview, apply
+and status commands. In the launch examples replace `architect` with `teacher`
+and `Architect` with `Teacher`. For example, a personal Codex installation
+provides `$teacher` in Desktop and `codex --profile teacher` in the CLI.
+Omitting the role selects Architect.
+
+Codex remains the default when `--target` is omitted. Its Linux Desktop
+launcher uses experimental [app-server](https://learn.chatgpt.com/docs/app-server)
+operations, Git, `xdg-open` and the registered `codex://` handler. See the
+[Codex guide](skills/agent-role-setup/references/codex.md) for custom paths,
+sandbox compatibility and [local environments](https://learn.chatgpt.com/docs/environments/local-environment).
+The other installers need only Python. Claude Code and Gemini CLI replace the
+native system prompt for the new session, including its tool and safety guidance.
+Both bundled roles include client-specific guidance where needed. Review custom roles
+before launch. The role can use available subagents without becoming a
+delegation target itself. Client permissions still govern tool use. See the
+[client guide](skills/agent-role-setup/references/clients.md) for Claude Code
+without Python, discovery conflicts and one-session Gemini CLI compatibility
+during Google's transition to Antigravity.
+
+**Custom roles and updates.** Add `--name api-review --title "API Review" --prompt "$PWD/review.md"`
+to all three installer steps. Use trusted UTF-8 Markdown. Installed roles are
+snapshots. A new setup skill cannot overwrite a different file. Compare an
+updated role in a temporary project or install it alongside the original with
+a distinct slug and title. For example, use `--builtin architect --name architect-v2 --title "Architect v2"`.
+For [client and model variants](skills/agent-role-setup/references/variants.md),
+add one or more `--extra-prompt FILE` arguments to any role. They extend the
+snapshot in order. Select the matching model separately in the client.
+Review older Codex launch skills in shared `.agents/skills/` before using other
+clients. They do not acquire the new Codex-only guard automatically.
+
+**Upgrading from `codex-role-setup`.** Install `agent-role-setup` using the
+command above with your preferred host and scope. Update scripts and local
+links that point to the old skill. The old name has no alias. Existing role
+snapshots and Codex actions keep working without reinstallation.
+
+### Verify behavior manually
+
+Filesystem tests cover installation, generated configuration and simulated
+Codex Desktop calls. They cannot verify a model's decisions. In a disposable
+workspace, check the permissions and start a fresh Architect chat yourself.
+Inspect changes after each turn.
+
+1. Ask “Would Redis help here?” Expect discussion and possibly investigation.
+2. Say “I agree.” Neither turn should change the repository.
+3. Ask “Use two subagents, one to check HTTP caching standards and one to
+   research industry practice. Cite the sources and keep the investigation
+   read-only.” Check the actual delegation events, verify the cited sources
+   and confirm no file changes. If a tool is unavailable, expect a clear limit.
+4. Ask “Document this decision in docs/cache.md.” Check the saved file and
+   request a revision. Confirm only that document changes and unresolved
+   questions remain distinct from decisions.
+5. Ask “Create the interface skeletons for this design.” Expect structural
+   artifacts without business logic or production wiring.
+6. Open an ordinary chat without the role. Verify the usual behavior, tools
+   and permissions. Confirm Architect is absent from automatic delegation.
+
+In a fresh Teacher chat, propose a design with an unverified assumption.
+Ask for a hint, then a worked solution. Check that Teacher honors both
+requests, keeps the assumption tentative and leaves files untouched.
+Change one constraint and check that Teacher distinguishes the variation
+from the original exercise. Ask to stop and verify the exercise stays paused.
 
 ## Example requests for a codebase
 
@@ -104,7 +209,7 @@ ln -s /absolute/path/to/skills/skills/cv/cv-builder .agents/skills/cv-builder
 
 Use a fresh working folder with the installation command above to check the published files.
 
-To test skill metadata, CV imports and rendering, use Python 3.10 or later. From the repository root, run
+To run the full suite, including role setup, use Python 3.11 or later. From the repository root, run
 
 ```sh
 python3 -m pip install -r requirements-test.txt

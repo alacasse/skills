@@ -13,7 +13,7 @@ import pytest
 
 LAUNCHER = (
     Path(__file__).resolve().parents[1]
-    / "skills/codex-role-setup/scripts/role_setup/launch.py"
+    / "skills/agent-role-setup/scripts/role_setup/launch.py"
 )
 
 
@@ -70,7 +70,7 @@ assert all(k not in os.environ for k in ("CODEX_THREAD_ID", "CODEX_SESSION_ID", 
 assert Path(os.environ["CODEX_HOME"]).name == "home"
 case = os.environ.get("CASE")
 cwd = os.getcwd()
-target = {"id": "right", "roots": [{"path": cwd}]}
+target = {"id": "right", "name": "Skills", "roots": [{"path": cwd}]}
 other = {"id": "wrong", "roots": [{"path": cwd + "/other"}]}
 for line in sys.stdin:
     with open("requests", "a") as log:
@@ -257,6 +257,26 @@ def test_check_enforces_project_checks(
 def test_relative_engine_rejected_before_server(workspace: Path) -> None:
     assert run(workspace, "--engine", "codex").returncode == 1
     assert not (workspace / "requests").exists()
+
+
+def test_shared_root_requires_a_matching_desktop_id(
+    workspace: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("CASE", "duplicate")
+    result = run(workspace, "--check")
+    assert result.returncode == 1
+    assert "--project-id" in result.stderr and '"right": "Skills"' in result.stderr
+    assert run(workspace, "--project-id", "missing").returncode == 1
+    assert run(workspace, "--project-id", "right", "--check").returncode == 0
+    assert not any(c["method"] == "thread/start" for c in requests(workspace))
+    assert run(workspace, "--project-id", "right").returncode == 0
+    starts = [c for c in requests(workspace) if c["method"] == "thread/start"]
+    assert [c["params"]["projectId"] for c in starts] == ["right"]
+
+
+def test_project_id_cannot_redirect_to_another_root(workspace: Path) -> None:
+    assert run(workspace, "--project-id", "wrong").returncode == 1
+    assert not any(c["method"] == "thread/start" for c in requests(workspace))
 
 
 def test_prompt_escape_rejected(workspace: Path) -> None:

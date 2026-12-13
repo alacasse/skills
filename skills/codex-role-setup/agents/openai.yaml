@@ -1,4 +1,0 @@
-interface:
-  display_name: "Codex Role Setup"
-  short_description: "Create a Codex role and a new chat action"
-  default_prompt: "Use $codex-role-setup to add Architect to this project."

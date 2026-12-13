@@ -90,8 +90,8 @@ class AppServer:
             return data["result"]
         raise RuntimeError(f"app-server stopped during {method}")
 
-    async def project_roots(self) -> dict[Path, set[str]]:
-        roots: dict[Path, set[str]] = {}
+    async def project_index(self) -> dict[Path, dict[str, str]]:
+        roots: dict[Path, dict[str, str]] = {}
         cursor = None
         while True:
             page = await self.request("project/list", cursor=cursor, limit=100)
@@ -100,10 +100,15 @@ class AppServer:
                     path = Path(root["path"])
                     if not path.is_absolute():
                         raise ValueError(f"Invalid Desktop root: {path}")
-                    roots.setdefault(path.resolve(), set()).add(project["id"])
+                    roots.setdefault(path.resolve(), {})[project["id"]] = project.get(
+                        "name", ""
+                    )
             cursor = page.get("nextCursor")
             if not cursor:
                 return roots
+
+    async def project_roots(self) -> dict[Path, set[str]]:
+        return {root: set(ids) for root, ids in (await self.project_index()).items()}
 
     async def prepare(
         self,
@@ -113,13 +118,18 @@ class AppServer:
         title: str,
         slug: str,
         check: bool = False,
+        project_id: str | None = None,
     ) -> str | None:
-        matches = (await self.project_roots()).get(cwd, set())
-        if len(matches) != 1:
+        matches = (await self.project_index()).get(cwd, {})
+        if not matches:
+            raise ValueError(f"No Desktop project rooted at {cwd}")
+        if project_id is None and len(matches) == 1:
+            project_id = next(iter(matches))
+        if project_id not in matches:
             raise ValueError(
-                f"Expected one Desktop project rooted at {cwd}, found {len(matches)}"
+                f"No thread created. Select --project-id for {cwd} from "
+                f"{json.dumps(matches, ensure_ascii=False)}"
             )
-        project_id = matches.pop()
         config = await self.request("config/read", cwd=str(cwd), includeLayers=True)
         # RPC overrides outrank project configuration, unlike native CLI profiles.
         check_permissions(config["config"], profile["sandbox_mode"])
@@ -219,7 +229,7 @@ async def app_server(
 
 
 async def create_thread(
-    *, title: str, engine: str, verbose: bool, check: bool
+    *, title: str, engine: str, verbose: bool, check: bool, project_id: str | None
 ) -> str | None:
     base, slug = role_location()
     home = Path(os.environ.get("CODEX_HOME") or "~/.codex").expanduser().resolve()
@@ -228,7 +238,12 @@ async def create_thread(
         raise ValueError("--engine must be an absolute path")
     async with app_server(home, engine=engine, verbose=verbose) as server:
         return await server.prepare(
-            Path.cwd().resolve(), profile, title=title, slug=slug, check=check
+            Path.cwd().resolve(),
+            profile,
+            title=title,
+            slug=slug,
+            check=check,
+            project_id=project_id,
         )
 
 
@@ -238,6 +253,7 @@ def main() -> int:
         "--verbose", action="store_true", help="Show app-server diagnostics"
     )
     parser.add_argument("--title", required=True, help="Desktop conversation title")
+    parser.add_argument("--project-id", help="Select a Desktop project sharing this root")
     parser.add_argument(
         "--engine", default=ENGINE, help="Absolute app-server engine path"
     )
@@ -254,6 +270,7 @@ def main() -> int:
                 engine=args.engine,
                 verbose=args.verbose,
                 check=args.check,
+                project_id=args.project_id,
             )
         )
         if args.check:

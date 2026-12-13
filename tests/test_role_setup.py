@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-SKILL = Path(__file__).resolve().parents[1] / "skills/codex-role-setup"
+SKILL = Path(__file__).resolve().parents[1] / "skills/agent-role-setup"
 ENV = Path(".codex/environments/environment.toml")
 
 
@@ -192,6 +192,7 @@ def test_personal_action_git_exclusion(install, tmp_path):
     "extra",
     [
         ("--name", "../other"),
+        ("--name", "agent-role-setup", "--prompt", SKILL / "assets/architect.md"),
         ("--name", "other"),
         ("--scope", "custom"),
         ("--environment", "../out.toml"),
@@ -223,3 +224,206 @@ def test_native_profile_preserves_personal_read_only(install, tmp_path):
         tomllib.loads((home / "architect.config.toml").read_text())["sandbox_mode"]
         == "read-only"
     )
+
+
+def test_personal_teacher_profile_and_launch_skill(install, tmp_path):
+    args = ("--target", "codex", "--scope", "user", "--no-action")
+    home = tmp_path / "custom home"
+    skills = tmp_path / ".agents/skills"
+    install(*args, "--builtin", "teacher")
+    assert not home.exists() and not skills.exists()
+    install(*args, "--builtin", "teacher", "--apply")
+    install(*args, "--name", "teacher", "--status")
+    config = tomllib.loads((home / "teacher.config.toml").read_text())
+    assert config["model_instructions_file"] == "prompts/teacher.md"
+    assert (home / "prompts/teacher.md").read_bytes() == (
+        SKILL / "assets/teacher.md"
+    ).read_bytes()
+    skill = (skills / "teacher/SKILL.md").read_text()
+    assert yaml.safe_load(skill.split("---\n")[1])["name"] == "teacher"
+    assert 'bin/codex-teacher" --title=Teacher' in skill
+    assert (home / "bin/codex-teacher").is_file()
+    assert not (home / "architect.config.toml").exists()
+    assert not (home / "config.toml").exists()
+    install(*args, "--apply")
+    install(*args, "--builtin", "teacher", "--status")
+    install(*args, "--status")
+
+
+def test_primary_roles_coexist_with_guarded_codex_skill(install, tmp_path):
+    project = tmp_path / "test project"
+    options = ("--scope", "project", "--project", project)
+    install(*options, "--apply")
+    install("--target", "codex", *options, "--status")
+    for client in ("claude-code", "antigravity", "gemini-cli"):
+        install("--target", client, *options, "--apply")
+    install(*options, "--status")
+    source = (SKILL / "assets/architect.md").read_bytes()
+    assert (project / ".codex/roles/prompts/architect.md").read_bytes() == source
+    assert (project / ".claude/roles/architect.md").read_bytes() == b"\n\n".join(
+        [source, (SKILL / "assets/clients/claude-code.md").read_bytes()]
+    )
+    assert (project / ".gemini/roles/architect.md").read_bytes() == b"\n\n".join(
+        [source, (SKILL / "assets/clients/gemini-cli.md").read_bytes()]
+    )
+    agent = (project / ".agents/agents/architect.md").read_bytes()
+    assert agent.split(b"---\n", 2)[2] == b"\n\n".join(
+        [source, (SKILL / "assets/clients/antigravity.md").read_bytes()]
+    )
+
+    skill = (project / ".agents/skills/architect/SKILL.md").read_text()
+    script = skill.split("```sh\n")[1].split("\n```")[0]
+    # Exercise the generated command with a stub, without calling the launcher.
+    stub = tmp_path / "python3"
+    stub.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > called\n')
+    stub.chmod(0o700)
+    env = {"PATH": str(tmp_path)}
+    result = subprocess.run(["/bin/sh", "-c", script], cwd=project, env=env)
+    assert result.returncode != 0 and not (project / "called").exists()
+    env["CODEX_THREAD_ID"] = "test"
+    subprocess.run(["/bin/sh", "-c", script], cwd=project, env=env, check=True)
+    assert (project / "called").read_text().splitlines() == [
+        "-I",
+        ".codex/roles/bin/codex-architect",
+        "--title=Architect",
+    ]
+
+
+@pytest.mark.parametrize(
+    "relative",
+    [
+        ".agents/agents/architect/agent.md",
+        ".agents/agents/different.md",
+        ".agent/agents/other/agent.md",
+        "../.agents/agents/architect.md",
+        "../.gemini/config/agents/architect.md",
+        "../.gemini/config/agents/architect/agent.md",
+    ],
+)
+def test_antigravity_conflict_before_project_write(install, tmp_path, relative):
+    project = tmp_path / "test project"
+    (tmp_path / ".git").mkdir()
+    existing = project / relative
+    existing.parent.mkdir(parents=True)
+    content = b'---\r\nname: "architect" # Existing\r\n---\r\nPreserve'
+    existing.write_bytes(content)
+    result = install(
+        "--target",
+        "antigravity",
+        "--scope",
+        "project",
+        "--project",
+        project,
+        "--apply",
+        expected=1,
+    )
+    assert "Conflicting agent" in result.stderr
+    assert existing.read_bytes() == content
+    assert not (project / ".agents/agents/architect.md").exists()
+
+
+def test_antigravity_user_conflict_and_distinct_slug(install, tmp_path):
+    folder = tmp_path / ".gemini/config/agents"
+    existing = folder / "architect/agent.md"
+    existing.parent.mkdir(parents=True)
+    existing.write_text("Local")
+    options = ("--target", "antigravity", "--scope", "user", "--apply")
+    install(*options, expected=1)
+    assert not (folder / "architect.md").exists()
+    install(*options, "--name", "on", "--prompt", SKILL / "assets/architect.md")
+    metadata = (folder / "on.md").read_text().split("---\n", 2)[1]
+    assert yaml.safe_load(metadata)["name"] == "on"
+    assert existing.read_text() == "Local"
+
+
+@pytest.mark.parametrize("data", [b"\xff", b"\xef\xbb\xbf  ", b"x\x00y"])
+def test_invalid_prompt_never_installed(install, tmp_path, data):
+    prompt = tmp_path / "bad.md"
+    prompt.write_bytes(data)
+    project = tmp_path / "test project"
+    install(
+        "--target",
+        "claude-code",
+        "--scope",
+        "project",
+        "--project",
+        project,
+        "--prompt",
+        prompt,
+        "--apply",
+        expected=1,
+    )
+    assert not list(project.iterdir())
+
+
+@pytest.mark.parametrize(
+    "target", ["codex", "claude-code", "antigravity", "gemini-cli"]
+)
+@pytest.mark.parametrize("data", [None, b"\xff", b"  ", b"x\x00y"])
+def test_bad_extra_rejected_before_writes(install, tmp_path, target, data):
+    extra = tmp_path / "extra.md"
+    if data is not None:
+        extra.write_bytes(data)
+    install(
+        "--target",
+        target,
+        "--scope",
+        "project",
+        "--project",
+        tmp_path / "test project",
+        "--extra-prompt",
+        extra,
+        "--apply",
+        expected=1,
+    )
+    assert not list((tmp_path / "test project").iterdir())
+    assert not (tmp_path / "custom home").exists()
+
+
+@pytest.mark.parametrize(
+    "target", ["codex", "claude-code", "antigravity", "gemini-cli"]
+)
+def test_builtin_and_custom_prompt_mutually_exclusive(install, tmp_path, target):
+    install(
+        "--target",
+        target,
+        "--scope",
+        "project",
+        "--project",
+        tmp_path / "test project",
+        "--builtin",
+        "architect",
+        "--prompt",
+        SKILL / "assets/architect.md",
+        "--apply",
+        expected=2,
+    )
+    assert not list((tmp_path / "test project").iterdir())
+
+
+@pytest.mark.parametrize("builtin", [False, True])
+def test_codex_named_role_composes_only_explicit_extras(install, tmp_path, builtin):
+    project = tmp_path / "test project"
+    prompt = tmp_path / "custom.md"
+    prompt.write_bytes(b"Custom instructions\r\n")
+    (tmp_path / "codex.md").write_bytes(b"Not implicit")
+    extras = [tmp_path / "first.md", tmp_path / "second.md"]
+    for path, content in zip(extras, [b"First\r\n", b"Second\n"]):
+        path.write_bytes(content)
+    args = ["--scope", "project", "--project", project, "--name", "architect-custom"]
+    args += ["--builtin", "architect"] if builtin else ["--prompt", prompt]
+    for extra in extras:
+        args += ["--extra-prompt", extra]
+    install(*args, "--apply")
+    base = project / ".codex/roles"
+    config = tomllib.loads((base / "architect-custom.config.toml").read_text())
+    assert "model" not in config
+    source = SKILL / "assets/architect.md" if builtin else prompt
+    dest = base / config["model_instructions_file"]
+    assert dest.read_bytes() == b"\n\n".join(
+        [source.read_bytes(), *[p.read_bytes() for p in extras]]
+    )
+    before = dest.read_bytes(), dest.stat().st_mtime_ns
+    install(*args, "--apply")
+    install(*args, "--status")
+    assert (dest.read_bytes(), dest.stat().st_mtime_ns) == before

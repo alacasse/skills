@@ -1,30 +1,20 @@
----
-name: codex-role-setup
-description: Set up an opt-in Codex role with its own launch skill, profile and new-chat action for Linux Desktop. Use for installing Architect or a custom role in a project, for one user or in a chosen directory. For a design discussion or launching an existing role, use the existing role instead.
----
+# Codex profiles and Linux Desktop actions
 
-# Set up a Codex role
+The role replaces the base instructions in new profile chats.
+For Teacher, add `--builtin teacher` to each install, preview and status
+command. Launch with `$teacher`, **Run: Teacher** when configured, or
+`codex --profile teacher` for a personal CLI profile.
 
-Install only what the user requests. Setting up a role leaves this conversation,
-ordinary chats and the default configuration alone. Never start a chat as an
-installation test. No external checkout or personal configuration manager is needed.
-
-## Choose the role
-
-- Architect is ready to use. Its [instructions](assets/architect.md) support
-  exploration, requested design artifacts and explicit implementation boundaries.
-- For another role choose a short unique lowercase slug and the user's display
-  title. Supply their UTF-8 Markdown instructions verbatim via `--prompt FILE`.
-  If asked to draft them, capture the role's objective, permitted work, limits
-  and handoff in a temporary file. Clarify material gaps. These instructions
-  replace the model's base prompt in new role chats. Review untrusted content
-  before installing it. Keep secrets out of prompts and commands.
-- Default to Architect's `workspace-write` sandbox for requested artifacts.
-  Use `--sandbox read-only` for a read-only role. Keep model, reasoning effort,
-  approval policy and other preferences inherited. Preserve personal read-only
-  settings with `--sandbox read-only`. If a named permissions profile is active,
-  report the incompatibility. Do not disable it to make the launcher work.
-  The role is a primary conversation. It creates no subagent or Plan Mode.
+Both bundled roles default to a `workspace-write` sandbox for requested artifacts.
+Use `--sandbox read-only` for a read-only role. Keep model, reasoning effort,
+approval policy and other preferences inherited. Preserve personal read-only
+settings with `--sandbox read-only`. If a named permissions profile is active,
+report the incompatibility. Do not disable it to make the launcher work.
+The profile keeps the session's existing tools and agents. It does not
+register Architect as a subagent or enable Plan Mode. Some Codex versions
+require explicit delegation instructions from the user, AGENTS.md or a skill.
+When testing delegation, ask directly for subagents. A role prompt alone
+cannot override the client's policy.
 
 ## Choose where files go
 
@@ -81,15 +71,26 @@ just to point at a role, or modify config.toml, AGENTS.md or other defaults.
    before applying. New personal/custom environment files receive a local Git
    exclusion where needed. Project files are left visible for review. Nothing
    is staged. Repeating identical inputs reuses matching files.
-5. From an intended registered project root, run the printed launch command
+5. For Desktop verification in Codex, from an intended registered project root,
+   run the printed launch command
    with **`--check` appended** to validate project assignment and configuration
    without creating a thread. Report installed paths, conflicts, skipped roots,
    unverified prerequisites and the exact launch choices. A successful check
    does not test UI opening or the first resumed turn. For zero matches, have
    the user open that exact folder as a local project in Desktop and recheck.
-   For multiple matches, resolve the ambiguity without guessing a project.
+   For multiple matches, use the printed list to identify the requested
+   project. Ask if unclear. Append `--project-id "$id"` to both the check
+   and launch commands. The ID must match an exact root in the local server.
+   Bulk actions still skip shared roots.
 
-To launch later, invoke `$architect` (or the new skill name) or use the
+Never run a Codex launcher or its check from another client. When configuring
+Codex there, leave Desktop verification to the user in Codex. Generated launch
+skills in shared discovery directories require a Codex thread ID. If absent,
+use the Desktop action or manual command in a trusted terminal. This guard
+helps prevent mistakes. Environment variables do not authenticate a caller.
+Review older launch skills for this guard before sharing a workspace.
+
+To launch later in Codex, invoke `$architect` (or the new skill name) or use the
 project's **Run: Architect** action. If discovery lags, refresh Codex and check
 the selected environment. The launcher creates a named thread, persists a
 profile marker, closes its server, then opens the printed link. The user sends
