@@ -93,8 +93,16 @@ Review older launch skills for this guard before sharing a workspace.
 To launch later in Codex, invoke `$architect` (or the new skill name) or use the
 project's **Run: Architect** action. If discovery lags, refresh Codex and check
 the selected environment. The launcher creates a named thread, persists a
-profile marker, closes its server, then opens the printed link. The user sends
-the first message. Reuse that link if opening fails to avoid duplicate chats.
+profile marker, closes its server, then opens the printed link. Reuse that
+link if opening fails to avoid duplicate chats.
+
+The launcher itself never sends a message. “Open an Architect chat” leaves
+the first turn to the user. “Open an Architect chat and have it review the
+agreed design” explicitly authorizes the generated Architect skill to send
+that task to the new chat via `send_message_to_thread` when available.
+For multiple chats, specify the task for each. Desktop actions, Teacher and
+custom prompt roles still start without a message. Existing launch skills
+are snapshots: review the generated SKILL.md diff before updating them.
 
 ## All projects only
 
