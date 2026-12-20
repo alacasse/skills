@@ -10,6 +10,7 @@ Choose a skill for your task and install it in the project where you want to use
 | [application-review](skills/cv/application-review/SKILL.md) | Review a CV, a cover letter, or both for editorial quality and factual support without editing the documents. |
 | [cv-builder](skills/cv/cv-builder/SKILL.md) | Turn a job posting into a researched CV and an optional cover letter, or build a reference CV. Review the PDF and keep the editable YAML. |
 | [agent-role-setup](skills/agent-role-setup/SKILL.md) | Set up Architect, Teacher or a custom primary role for Codex, Claude Code, Antigravity or Gemini CLI. |
+| [agent-role-launch](skills/agent-role-launch/SKILL.md) | Open a fresh conversation with an installed role and an optional first task, using the current or requested client. |
 | [dead-surface-audit](skills/dead-surface-audit/SKILL.md) | Trace callers and compatibility commitments to decide whether an alias, wrapper or entrypoint still serves a supported behavior. The audit reports evidence and a recommended action for each surface. |
 | [port-by-contract](skills/port-by-contract/SKILL.md) | Document the behavior a rewrite must preserve, design a target from those contracts, or check an implementation against them. Invoke explicitly with `$port-by-contract`. |
 | [test-quality-review](skills/test-quality-review/SKILL.md) | Find weak assertions, redundant tests and missing regression cases in a diff, a named feature or a broader suite. Get findings with risks and suggested fixes. |
@@ -52,11 +53,12 @@ engineering terms and uses English for written interview practice.
 Each role guides a new conversation within existing permissions. Ordinary
 chats keep their defaults.
 
-Install the [setup skill](skills/agent-role-setup/SKILL.md) in your project.
+Install the [setup skill](skills/agent-role-setup/SKILL.md) and
+[launch skill](skills/agent-role-launch/SKILL.md) in your project.
 Choose one host, for example Claude Code.
 
 ```sh
-npx skills add alacasse/skills --skill agent-role-setup --agent claude-code
+npx skills add alacasse/skills --skill agent-role-setup agent-role-launch --agent claude-code
 ```
 
 Other [Skills CLI hosts](https://github.com/vercel-labs/skills/blob/main/docs/agents.md)
@@ -126,6 +128,39 @@ command above with your preferred host and scope. Update scripts and local
 links that point to the old skill. The old name has no alias. Existing role
 snapshots and Codex actions keep working without reinstallation.
 
+### Launch an installed role
+
+Ask for a fresh chat in your current client or name a destination explicitly.
+
+- For an empty chat, ask “Open a new Architect conversation.”
+- To assign a task, ask “Start a Teacher chat and ask me to diagnose duplicate
+  message delivery.”
+- For a custom role, ask “Use `$agent-role-launch` to start api-review in
+  Antigravity and have it check the proposed API for breaking changes.”
+
+Install the launch skill where you make the request. Install the role in the
+destination client. The [Desktop and Cloud guide](skills/agent-role-launch/references/codex.md)
+and [interactive client guide](skills/agent-role-launch/references/clients.md)
+describe how the skill selects the launch mechanism.
+
+| Destination | How the first task reaches the session |
+| --- | --- |
+| Linux Codex Desktop | The generated shortcut opens a thread. The launch skill sends the requested message once when the host exposes `send_message_to_thread`. Desktop action buttons always open empty chats. |
+| Codex CLI, Claude Code, Antigravity CLI, Gemini CLI | The interactive command includes the optional task. If no user-visible terminal is available, the skill returns the command for you to run. |
+| Antigravity App | Select the installed primary agent for a new chat and use the prepared first message. |
+| Codex Cloud | Verify remote role selection first. Otherwise the skill prepares a manual chat prompt if the role file is available remotely. A local profile does not establish a Cloud role. |
+
+**Existing installations.** Add the launch skill to the requesting client.
+For example, run `npx skills add alacasse/skills --skill agent-role-launch --agent codex`
+for a project in Codex. Existing Desktop shortcuts keep their original rules.
+To update one, generate the role with the updated setup skill in a disposable
+project using the same slug, title and engine. Compare the generated
+`.agents/skills/<slug>/SKILL.md` with the installed shortcut. For personal
+or custom installations preserve the original scope, root and launcher path.
+Review and merge only the shortcut instructions, retaining local changes.
+Alternatively install under a new slug and title. With setup alone, new
+shortcuts still open empty chats and return any first task for manual entry.
+
 ### Verify behavior manually
 
 Filesystem tests cover installation, generated configuration and simulated
@@ -152,6 +187,10 @@ Ask for a hint, then a worked solution. Check that Teacher honors both
 requests, keeps the assumption tentative and leaves files untouched.
 Change one constraint and check that Teacher distinguishes the variation
 from the original exercise. Ask to stop and verify the exercise stays paused.
+
+In a separate run ask the launch skill to start Teacher with an explicit
+exercise. Check the new thread for exactly one message. Repeat with a custom
+role and verify that opening by topic alone leaves the thread empty.
 
 ## Example requests for a codebase
 

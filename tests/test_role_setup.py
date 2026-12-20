@@ -63,29 +63,26 @@ def test_project_role_portable_and_repeatable(install, tmp_path):
 
 
 @pytest.mark.parametrize(
-    "options, handoff",
+    "options, slug",
     [
-        ([], True),
-        (["--builtin", "architect", "--name", "design"], True),
-        (["--builtin", "teacher"], False),
-        (["--name", "architect", "--prompt", SKILL / "assets/teacher.md"], False),
+        ([], "architect"),
+        (["--builtin", "architect", "--name", "design"], "design"),
+        (["--builtin", "teacher"], "teacher"),
+        (["--name", "investigator", "--prompt", SKILL / "assets/teacher.md"], "investigator"),
+        (["--name", "architect", "--prompt", SKILL / "assets/teacher.md"], "architect"),
     ],
 )
-def test_first_message_policy_follows_role_source(install, tmp_path, options, handoff):
+def test_every_shortcut_uses_the_same_launch_skill(install, tmp_path, options, slug):
     install("--scope", "user", "--no-action", *options, "--apply")
-    (path,) = (tmp_path / ".agents/skills").glob("*/SKILL.md")
+    path = tmp_path / ".agents/skills" / slug / "SKILL.md"
     skill = path.read_text()
+    assert f"follow it for role `{slug}`" in skill
+    assert "`agent-role-launch`" in skill
     assert 'test -n "${CODEX_THREAD_ID:-}" && python3 -I ' in skill
-    if handoff:
-        assert "By default, leave the new chat empty" in skill
-        assert "explicitly asks" in skill
-        assert "send_message_to_thread" in skill
-        assert "printed codex:// link" in skill
-        assert "Do not resend" in skill
-        assert "Do not forward input, start a turn" not in skill
-    else:
-        assert "send_message_to_thread" not in skill
-        assert "Do not forward input, start a turn" in skill
+    assert f'bin/codex-{slug}"' in skill
+    assert "send_message_to_thread" not in skill
+    assert "Do not forward input" not in skill
+    assert "If agent-role-launch is unavailable" in skill
 
 
 @pytest.mark.parametrize("scope", ["custom", "user"])
@@ -219,6 +216,7 @@ def test_personal_action_git_exclusion(install, tmp_path):
     [
         ("--name", "../other"),
         ("--name", "agent-role-setup", "--prompt", SKILL / "assets/architect.md"),
+        ("--name", "agent-role-launch", "--prompt", SKILL / "assets/architect.md"),
         ("--name", "other"),
         ("--scope", "custom"),
         ("--environment", "../out.toml"),

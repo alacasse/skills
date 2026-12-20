@@ -130,6 +130,32 @@ def requests(project: Path) -> list[dict]:
     ]
 
 
+@pytest.mark.parametrize("slug", ["teacher", "api-review"])
+def test_installed_shortcut_opens_one_empty_role_thread(workspace: Path, slug: str):
+    installer = LAUNCHER.parents[1] / "install.py"
+    source = workspace / "instructions.md"
+    source.write_text("Review the API.")
+    role = ["--builtin", slug] if slug == "teacher" else ["--name", slug, "--prompt", source]
+    subprocess.run(
+        [
+            sys.executable, "-EsB", installer, "--scope", "project",
+            "--project", workspace, "--engine", workspace.parent / "codex",
+            *role, "--apply",
+        ],
+        check=True,
+    )
+    shortcut = workspace / ".agents/skills" / slug / "SKILL.md"
+    command = shortcut.read_text().split("```sh\n")[1].split("\n```")[0]
+    output = subprocess.check_output(["/bin/sh", "-c", command], cwd=workspace, text=True)
+    assert LINK in output and (workspace / "opened").read_text().strip() == LINK
+    calls = requests(workspace)
+    (start,) = [c["params"] for c in calls if c["method"] == "thread/start"]
+    assert start["config"]["model_instructions_file"] == str(
+        workspace / f".codex/roles/prompts/{slug}.md"
+    )
+    assert not any(c["method"] == "turn/start" for c in calls)
+
+
 @pytest.mark.parametrize("verbose", [False, True])
 def test_new_project_thread_released_before_open(
     workspace: Path,

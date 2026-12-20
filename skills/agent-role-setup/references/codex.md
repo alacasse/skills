@@ -96,13 +96,13 @@ the selected environment. The launcher creates a named thread, persists a
 profile marker, closes its server, then opens the printed link. Reuse that
 link if opening fails to avoid duplicate chats.
 
-The launcher itself never sends a message. “Open an Architect chat” leaves
-the first turn to the user. “Open an Architect chat and have it review the
-agreed design” explicitly authorizes the generated Architect skill to send
-that task to the new chat via `send_message_to_thread` when available.
-For multiple chats, specify the task for each. Desktop actions, Teacher and
-custom prompt roles still start without a message. Existing launch skills
-are snapshots: review the generated SKILL.md diff before updating them.
+The launcher itself never sends a message. New shortcuts supply the guarded
+command to the separately installed `agent-role-launch` skill for all roles.
+Ask for an empty chat or explicitly request a first task. Buttons and
+shortcuts without the launch skill leave the first message to the user.
+Existing shortcuts are snapshots. Compare the generated SKILL.md before
+updating, preserving the scope, launcher command and any local changes.
+Cloud and CLI launches use their own procedures in `agent-role-launch`.
 
 ## All projects only
 

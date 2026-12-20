@@ -60,7 +60,9 @@ without selecting the model. Report the intended pairing to the user.
    A nonzero status indicates missing files, a conflict or another error.
 3. Report paths, conflicts, any unverified prerequisites and the printed launch
    command for the user to run later. Only Codex has a Desktop `--check` step.
-   Never invoke a Codex launch skill from another client.
+   Never invoke a Codex Desktop shortcut from another client. Mention the
+   separate `agent-role-launch` skill for future launches with a first task.
+   Generated Desktop shortcuts without it support manual first messages.
 
 Identical files are reused. Updates to this skill leave installed roles intact.
 For differences, compare against a fresh install in an empty temporary project

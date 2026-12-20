@@ -104,7 +104,8 @@ does not resolve those sources. A passing status confirms the snapshot only.
 
 Antigravity also discovers [skills](https://antigravity.google/docs/skills/)
 under `.agents/skills/`. A Codex launch skill there is separate from the
-native agent. Never run it in Antigravity, even for a check. Before sharing,
+native agent. Never run that Desktop command in Antigravity, even for a check. Use
+`agent-role-launch` with the native Antigravity agent instead. Before sharing,
 review any older Codex launch skill lacking the Codex thread guard. Preserve
 local changes and compare with a newly generated skill in a temporary project.
 

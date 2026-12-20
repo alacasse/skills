@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agent Role Launch"
+  short_description: "Open a new role chat with an optional first task"
+  default_prompt: "Use $agent-role-launch to open a fresh Teacher session in this project."

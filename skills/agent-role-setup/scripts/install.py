@@ -77,7 +77,7 @@ def arguments() -> argparse.Namespace:
     if (
         not re.fullmatch(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*", args.name)
         or len(args.name) > 64
-        or args.name == "agent-role-setup"
+        or args.name in {"agent-role-setup", "agent-role-launch"}
     ):
         parser.error(
             "Choose a distinct lowercase role slug, starting with a letter, up to 64 characters"
