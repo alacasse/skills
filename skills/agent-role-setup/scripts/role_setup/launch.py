@@ -236,9 +236,15 @@ async def app_server(
 
 
 async def create_thread(
-    *, title: str, engine: str, verbose: bool, check: bool, project_id: str | None
+    base: Path,
+    slug: str,
+    *,
+    title: str,
+    engine: str,
+    verbose: bool,
+    check: bool,
+    project_id: str | None,
 ) -> str | None:
-    base, slug = role_location()
     home = Path(os.environ.get("CODEX_HOME") or "~/.codex").expanduser().resolve()
     profile = load_profile(base, slug)
     if not Path(engine).is_absolute():
@@ -259,7 +265,9 @@ def main() -> int:
     parser.add_argument(
         "--verbose", action="store_true", help="Show app-server diagnostics"
     )
-    parser.add_argument("--title", required=True, help="Desktop conversation title")
+    parser.add_argument(
+        "--title", help="Desktop conversation title (required except for architect)"
+    )
     parser.add_argument("--project-id", help="Select a Desktop project sharing this root")
     parser.add_argument(
         "--engine", default=ENGINE, help="Absolute app-server engine path"
@@ -271,8 +279,16 @@ def main() -> int:
     )
     args = parser.parse_args()
     try:
+        base, slug = role_location()
+        if args.title is None:
+            if slug != "architect":
+                parser.error("the following arguments are required: --title")
+            # The existing Desktop action invokes bin/codex-architect directly.
+            args.title = "Architect"
         link = asyncio.run(
             create_thread(
+                base,
+                slug,
                 title=args.title,
                 engine=args.engine,
                 verbose=args.verbose,

@@ -23,8 +23,6 @@ def run(workspace: Path, *args: str) -> subprocess.CompletedProcess[str]:
             sys.executable,
             "-I",
             str(workspace.parent / "roles/bin/codex-architect"),
-            "--title",
-            "Architect",
             "--engine",
             str(workspace.parent / "codex"),
             *args,
@@ -132,6 +130,68 @@ def requests(project: Path) -> list[dict]:
     ]
 
 
+@pytest.mark.parametrize("title", [None, "Design review"])
+def test_linked_architect_bundle(workspace: Path, title: str | None) -> None:
+    base = workspace.parent / "generated bundle"
+    home = workspace.parent / "home"
+    subprocess.run(
+        [
+            sys.executable,
+            "-EsB",
+            LAUNCHER.parents[1] / "install.py",
+            "--scope",
+            "user",
+            "--no-action",
+            "--apply",
+        ],
+        env={**os.environ, "HOME": str(workspace.parent), "CODEX_HOME": str(base)},
+        check=True,
+    )
+    (base / "bin/codex-architect").chmod(0o755)
+    for path in (
+        "bin/codex-architect",
+        "prompts/architect.md",
+        "architect.config.toml",
+    ):
+        (home / path).parent.mkdir(exist_ok=True)
+        (home / path).symlink_to(base / path)
+
+    launcher = home / "bin/codex-architect"
+    command = (
+        [launcher]
+        if title is None
+        else [sys.executable, "-I", launcher, f"--title={title}"]
+    )
+    result = subprocess.run(
+        [*command, "--engine", workspace.parent / "codex"],
+        text=True,
+        capture_output=True,
+    )
+    assert result.returncode == 0, result.stderr
+    expected = "Architect" if title is None else title
+    assert result.stdout.splitlines()[0] == f"{expected} — {LINK}"
+    assert (workspace / "opened").read_text().strip() == LINK
+    calls = requests(workspace)
+    assert calls[5]["params"]["config"]["model_instructions_file"] == str(
+        base / "prompts/architect.md"
+    )
+    assert calls[6]["params"] == {"name": expected, "threadId": TID}
+    assert calls[7]["params"]["items"][0]["content"][0]["text"] == (
+        "Configuration profile: architect"
+    )
+
+
+def test_title_still_required_for_other_roles(workspace: Path) -> None:
+    launcher = workspace.parent / "roles/bin/codex-teacher"
+    shutil.copyfile(LAUNCHER, launcher)
+    result = subprocess.run(
+        [sys.executable, "-I", launcher], text=True, capture_output=True
+    )
+    assert result.returncode == 2
+    assert "--title" in result.stderr
+    assert not (workspace / "requests").exists()
+
+
 @pytest.mark.parametrize("verbose", [False, True])
 def test_new_project_thread_released_before_open(
     workspace: Path,
@@ -214,6 +274,7 @@ def test_incomplete_handoff_never_opens_desktop(
 ) -> None:
     monkeypatch.setenv("CASE", case)
     assert run(workspace).returncode == 1
+    assert [c["method"] for c in requests(workspace)].count("thread/start") == 1
     assert not (workspace / "opened").exists()
 
 
@@ -254,6 +315,7 @@ def test_empty_prompt_fails_before_starting_server(workspace: Path) -> None:
 def test_check_does_not_create_thread(workspace: Path) -> None:
     result = run(workspace, "--check")
     assert result.returncode == 0, result.stderr
+    assert result.stdout.startswith("Architect — ")
     assert [c["method"] for c in requests(workspace)] == [
         "initialize",
         "initialized",
