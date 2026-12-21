@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shlex
@@ -15,6 +16,7 @@ from .project_actions import existing_environment, sync
 from .project_exclude import TARGET, inspect_git
 
 SHARED = Path("role-setup/environment.toml")
+PRE_CATALOG_LAUNCHER_SHA256 = "70b52234b3e04f41a5b40b300126a8e3ffb0ea33c93f82942225b3c2e1b3b338"
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
@@ -238,6 +240,14 @@ def install(args) -> int:
         base = args.root.expanduser().absolute()
         skills = base / "skills"
     files, command = role_files(args, base, args.skills_dir or skills)
+    # Adding an action can reuse an unmodified previous launcher. Never
+    # replace it or accept a locally edited script as a generated snapshot.
+    launcher = checked(base / "bin" / f"codex-{args.name}")
+    if launcher.exists():
+        previous = launcher.read_bytes()
+        if hashlib.sha256(previous).hexdigest() == PRE_CATALOG_LAUNCHER_SHA256:
+            print("preserve previous launcher without catalog alignment", launcher)
+            files[launcher] = previous
     pending = pending_files(files)
     extension = git = None
     if not args.no_action:
