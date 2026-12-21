@@ -96,6 +96,8 @@ for line in sys.stdin:
                 "config": {"sandbox_mode": "read-only"} if case in ("conflict", "personal", "readonly") else {},
             }],
         }
+        if case in ("catalog_on", "catalog_off"):
+            reply["result"]["config"]["features"] = {"skill_catalog_deltas": case == "catalog_on"}
     if method == "thread/start":
         if case in ("turn", "server_request"):
             print(json.dumps({"method": "turn/started"} if case == "turn" else {"id": "unexpected", "method": "approval/request"}), flush=True)
@@ -160,6 +162,7 @@ def test_new_project_thread_released_before_open(
                 workspace.parent / "roles/prompts/architect.md"
             ),
             "sandbox_mode": "workspace-write",
+            "features.skill_catalog_deltas": True,
         },
     }
     assert calls[6]["params"] == {"name": "Architect", "threadId": TID}
@@ -222,6 +225,24 @@ def test_failed_opener_leaves_recovery_link(
     result = run(workspace)
     assert result.returncode == 1
     assert LINK in result.stdout
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+def test_catalog_respects_effective_setting(
+    workspace: Path, monkeypatch: pytest.MonkeyPatch, enabled: bool
+) -> None:
+    monkeypatch.setenv("CASE", "catalog_on" if enabled else "catalog_off")
+    result = run(workspace)
+    assert result.returncode == 0, result.stderr
+    calls = requests(workspace)
+    config = calls[5]["params"]["config"]
+    if enabled:
+        assert config["features.skill_catalog_deltas"] is True
+    else:
+        assert set(config) == {"model_instructions_file", "sandbox_mode"}
+    assert calls[7]["params"]["items"][0]["content"][0]["text"] == (
+        "Configuration profile: architect"
+    )
 
 
 def test_empty_prompt_fails_before_starting_server(workspace: Path) -> None:

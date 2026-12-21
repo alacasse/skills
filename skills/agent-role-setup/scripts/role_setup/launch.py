@@ -149,12 +149,19 @@ class AppServer:
         if check:
             return None
 
+        # Match Desktop's catalog format before the marker persists it.
+        # Leave an explicit opt-out in effect and the role profile unchanged.
+        thread_config: dict[str, Any] = dict(profile)
+        features = config["config"].get("features", {})
+        if features.get("skill_catalog_deltas") is not False:
+            thread_config["features.skill_catalog_deltas"] = True
+
         result = await self.request(
             "thread/start",
             cwd=str(cwd),
             projectId=project_id,
             threadSource="user",
-            config=profile,
+            config=thread_config,
             ephemeral=False,
         )
         thread = result["thread"]

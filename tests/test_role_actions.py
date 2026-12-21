@@ -1,10 +1,12 @@
 """Git exclusions and bulk linking in temporary Desktop roots."""
 
+import hashlib
 import importlib.util
 import os
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
@@ -14,8 +16,38 @@ PACKAGE = (
 )
 spec = importlib.util.spec_from_file_location("role_setup", PACKAGE / "__init__.py")
 with patch.dict(sys.modules, role_setup=importlib.util.module_from_spec(spec)):
+    from role_setup import codex
     from role_setup import project_actions as actions
     from role_setup.project_exclude import TARGET, inspect_git
+
+
+def test_add_action_reuses_only_unmodified_previous_launcher(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("CODEX_HOME", str(home))
+    launcher = home / "bin/codex-teacher"
+    launcher.parent.mkdir(parents=True)
+    previous = b"# previous generated launcher\n"
+    monkeypatch.setattr(
+        codex, "PRE_CATALOG_LAUNCHER_SHA256", hashlib.sha256(previous).hexdigest()
+    )
+    args = SimpleNamespace(
+        scope="user", target="codex", builtin="teacher", name="teacher",
+        title="Teacher", sandbox="workspace-write", extra_prompt=[], skills_dir=None,
+        project=tmp_path / "project", engine=codex.ENGINE, environment=None,
+        all_projects=False, no_action=False, apply=True, status=False,
+    )
+    args.project.mkdir()
+    launcher.write_bytes(previous + b"# local edit\n")
+    with pytest.raises(ValueError, match="Preserve existing file"):
+        codex.install(args)
+    assert not (args.project / TARGET).exists()
+    assert launcher.read_bytes() == previous + b"# local edit\n"
+
+    launcher.write_bytes(previous)
+    assert codex.install(args) == 0
+    assert launcher.read_bytes() == previous
+    assert "bin/codex-teacher" in (args.project / TARGET).read_text()
 
 
 @pytest.fixture
