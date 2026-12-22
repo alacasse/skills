@@ -205,30 +205,31 @@ def test_rejects_unsafe_destination(client_install, target, unsafe):
 
 
 @pytest.mark.parametrize("target", ["claude-code", "antigravity", "gemini-cli"])
-def test_teacher_uses_its_own_name_and_client_guidance(client_install, target):
+@pytest.mark.parametrize("slug", ["teacher", "researcher"])
+def test_builtin_uses_its_own_name_and_client_guidance(client_install, target, slug):
     run, home, project = client_install
     args = options("project", project)
-    result = run(target, *args, "--builtin", "teacher", "--apply")
-    run(target, *args, "--name", "teacher", "--status")
-    dest = destination(target, "project", home, project, "teacher")
+    result = run(target, *args, "--builtin", slug, "--apply")
+    run(target, *args, "--name", slug, "--status")
+    dest = destination(target, "project", home, project, slug)
     assert not destination(target, "project", home, project).exists()
     body = dest.read_bytes()
     command = launch_command(result)
     if target == "antigravity":
         _, metadata, body = body.split(b"---\n", 2)
         fields = yaml.safe_load(metadata)
-        assert fields["name"] == "teacher"
-        assert "teacher" in fields["description"].lower()
+        assert fields["name"] == slug
+        assert slug in fields["description"].lower()
         assert "architect" not in fields["description"].lower()
         assert fields["mainAgent"] is True and fields["subagent"] is False
-        assert command == ["agy", "--agent", "teacher"]
+        assert command == ["agy", "--agent", slug]
     elif target == "claude-code":
-        assert command == ["claude", "--system-prompt-file", str(dest), "--name=Teacher"]
+        assert command == ["claude", "--system-prompt-file", str(dest), f"--name={slug.title()}"]
     else:
         assert command == [f"GEMINI_SYSTEM_MD={dest}", "gemini"]
     assert body == b"\n\n".join(
         [
-            (SKILL / "assets/teacher.md").read_bytes(),
+            (SKILL / f"assets/{slug}.md").read_bytes(),
             (SKILL / f"assets/clients/{target}.md").read_bytes(),
         ]
     )

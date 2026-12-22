@@ -21,8 +21,12 @@ PREVIOUS_LAUNCHERS = {
     "70b52234b3e04f41a5b40b300126a8e3ffb0ea33c93f82942225b3c2e1b3b338": "pre-catalog",
     "e6855b988300a4268789021aab6299a8429de11f2f05605ccbe3f7e098da8885": "title required",
 }
-# Length of the old base prompt and its digest. Match any requested extras separately.
+# Base prompt sizes and digests. Match any requested extras separately.
 PREVIOUS_PROMPTS = {
+    "architect": (9936, "b04d708421e2d4525f8091b12491368eac2fc97489d1a15c081f89a89231936a"),
+}
+# These older prompts were accepted only with a previous shortcut.
+LEGACY_PROMPTS = {
     "teacher": (8726, "ac286a506a1b653fe5c50ef48bf330530fd4cff24f3ad59f7c6b288ad6ba7041"),
     "architect": (7608, "cddf106f6e0c59166bf99cc22d1f4788c799bdffd1d4fbc33ba70f030bd86a81"),
 }
@@ -105,14 +109,19 @@ def role_files(args, base: Path, skills: Path) -> tuple[dict[Path, bytes], str]:
     skill = launch_skill(args, command, location)
     if skill_path.exists():
         installed = skill_path.read_bytes()
-        if installed != skill and previous_shortcut(args, command, location, installed):
+        older_shortcut = installed != skill and previous_shortcut(
+            args, command, location, installed
+        )
+        if older_shortcut:
             print("preserve previous launch skill", skill_path)
             skill = installed
-            if args.builtin in PREVIOUS_PROMPTS and prompt_path.exists():
-                previous = prompt_path.read_bytes()
-                if previous != prompt and previous_prompt(args, previous):
-                    print("preserve previous prompt", prompt_path)
-                    prompt = previous
+        if installed == skill and args.builtin and prompt_path.exists():
+            previous = prompt_path.read_bytes()
+            if previous != prompt and previous_prompt(
+                args, previous, older_shortcut=older_shortcut
+            ):
+                print("preserve previous prompt", prompt_path)
+                prompt = previous
     return {
         base / f"{slug}.config.toml": profile.encode(),
         prompt_path: prompt,
@@ -178,13 +187,19 @@ run, offer the configured Desktop action.
 """.encode()
 
 
-def previous_prompt(args, installed: bytes) -> bool:
-    size, digest = PREVIOUS_PROMPTS[args.builtin]
-    if hashlib.sha256(installed[:size]).hexdigest() != digest:
-        return False
-    return installed[size:] == b"".join(
-        b"\n\n" + read_prompt(path) for path in args.extra_prompt
-    )
+def previous_prompt(args, installed: bytes, *, older_shortcut: bool = False) -> bool:
+    catalogs = [PREVIOUS_PROMPTS]
+    if older_shortcut:
+        catalogs.append(LEGACY_PROMPTS)
+    for catalog in catalogs:
+        if args.builtin not in catalog:
+            continue
+        size, digest = catalog[args.builtin]
+        if hashlib.sha256(installed[:size]).hexdigest() == digest:
+            return installed[size:] == b"".join(
+                b"\n\n" + read_prompt(path) for path in args.extra_prompt
+            )
+    return False
 
 
 def previous_shortcut(args, command: str, location: str, installed: bytes) -> bool:

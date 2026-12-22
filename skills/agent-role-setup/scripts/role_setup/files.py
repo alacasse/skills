@@ -8,6 +8,8 @@ from pathlib import Path
 BUILTIN_ROLES = {
     "architect": "Collaborative software architect for interactive design "
     "and requested design artifacts.",
+    "researcher": "Research partner for investigating questions, checking sources "
+    "and synthesizing evidence.",
     "teacher": "Software engineering teacher for guided problem solving, "
     "design exercises and interview practice.",
 }

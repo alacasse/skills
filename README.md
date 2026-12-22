@@ -9,7 +9,7 @@ Choose a skill for your task and install it in the project where you want to use
 | [job-research](skills/cv/job-research/SKILL.md) | Research a posting against the full career record. Save evidence that the CV and cover-letter writers can reuse. |
 | [application-review](skills/cv/application-review/SKILL.md) | Review a CV, a cover letter, or both for editorial quality and factual support without editing the documents. |
 | [cv-builder](skills/cv/cv-builder/SKILL.md) | Turn a job posting into a researched CV and an optional cover letter, or build a reference CV. Review the PDF and keep the editable YAML. |
-| [agent-role-setup](skills/agent-role-setup/SKILL.md) | Set up Architect, Teacher or a custom role. Start with [Codex Desktop on Linux](#codex-desktop-on-linux) or [other clients](#install-the-setup-skill-for-other-clients). |
+| [agent-role-setup](skills/agent-role-setup/SKILL.md) | Set up Architect, Researcher, Teacher or a custom role. Start with [Codex Desktop on Linux](#codex-desktop-on-linux) or [other clients](#install-the-setup-skill-for-other-clients). |
 | [agent-role-launch](skills/agent-role-launch/SKILL.md) | Open a fresh conversation with an installed role and an optional first task, using the current or requested client. |
 | [dead-surface-audit](skills/dead-surface-audit/SKILL.md) | Trace callers and compatibility commitments to decide whether an alias, wrapper or entrypoint still serves a supported behavior. The audit reports evidence and a recommended action for each surface. |
 | [port-by-contract](skills/port-by-contract/SKILL.md) | Document the behavior a rewrite must preserve, design a target from those contracts, or check an implementation against them. Invoke explicitly with `$port-by-contract`. |
@@ -44,6 +44,13 @@ diagrams, prototypes and interface skeletons within the scope you request.
 Approving a design leaves production implementation for an explicit
 request.
 
+[Researcher](skills/agent-role-setup/assets/researcher.md) checks competing
+explanations against primary sources and reports what could change the answer.
+It works read-only by default and writes research notes when authorized.
+You can work directly with Researcher or ask Architect to open a separate
+Researcher chat for a specific question. Architect checks the decisive evidence
+and keeps the design discussion in the original chat.
+
 [Teacher](skills/agent-role-setup/assets/teacher.md) helps experienced backend
 engineers practice design, debugging and technical interviews. It starts from
 your reasoning, asks at most one substantive question at a time and gives
@@ -64,7 +71,7 @@ npx skills add alacasse/skills --skill agent-role-setup agent-role-launch --agen
 ```
 
 Open the project in Codex Desktop and ask “Installe Teacher dans ce projet.”
-You can also ask for Architect or provide your own role instructions. Codex
+You can also ask for Architect, Researcher or your own role. Codex
 should tell you how to start the role once it has configured the action.
 
 1. Open an existing Codex chat in that project and press **Ctrl+Shift+P**.
@@ -78,7 +85,7 @@ leave the chat and reopen it. You can also type `$teacher` in the Codex
 message box and ask it to open a new Teacher chat in this project.
 If a chat link was already printed, open that link to avoid a duplicate.
 
-Use the displayed role title for other actions, such as **Run: API Review**.
+Use the displayed role title for other actions, such as **Run: Researcher**.
 For a new project, ask “J’ai déjà Teacher. Peux-tu me le rendre accessible
 ici ?” Existing project environments may need individual setup. See the
 [Codex guide](skills/agent-role-setup/references/codex.md) for prerequisites
@@ -126,11 +133,15 @@ Choose the target and scope arguments below for each installer invocation.
 | [Antigravity](skills/agent-role-setup/references/clients.md#antigravity) | `--target antigravity --scope project --project "$PWD"` | `--target antigravity --scope user` | Select Architect in the App or check `agy agents` and run `agy --agent architect`. IDE primary selection is unverified. |
 | [Gemini CLI](skills/agent-role-setup/references/clients.md#gemini-cli) (eligible accounts) | `--target gemini-cli --scope project --project "$PWD"` | `--target gemini-cli --scope user` | `GEMINI_SYSTEM_MD="$PWD/.gemini/roles/architect.md" gemini` or use `$HOME` in place of `$PWD` for a personal role. |
 
-**To use Teacher** on any client, add `--builtin teacher` to preview, apply
-and status commands. In the launch examples replace `architect` with `teacher`
-and `Architect` with `Teacher`. For example, a personal Codex installation
-provides `$teacher` in Desktop and `codex --profile teacher` in the CLI.
-Omitting the role selects Architect.
+**Choosing a role.** On any client, include the same option in preview,
+apply and status commands. Adapt the slug and title in the launch examples.
+Architect is the default.
+
+| Installer option | Codex Desktop shortcut | Personal Codex CLI profile |
+| --- | --- | --- |
+| `--builtin architect` | `$architect` | `codex --profile architect` |
+| `--builtin researcher` | `$researcher` | `codex --profile researcher` |
+| `--builtin teacher` | `$teacher` | `codex --profile teacher` |
 
 Codex remains the default when `--target` is omitted. Its Linux Desktop
 launcher uses experimental [app-server](https://learn.chatgpt.com/docs/app-server)
@@ -139,7 +150,7 @@ operations, Git, `xdg-open` and the registered `codex://` handler. See the
 sandbox compatibility and [local environments](https://learn.chatgpt.com/docs/environments/local-environment).
 The other installers need only Python. Claude Code and Gemini CLI replace the
 native system prompt for the new session, including its tool and safety guidance.
-Both bundled roles include client-specific guidance where needed. Review custom roles
+Bundled roles include client-specific guidance where needed. Review custom roles
 before launch. The role can use available subagents without becoming a
 delegation target itself. Client permissions still govern tool use. See the
 [client guide](skills/agent-role-setup/references/clients.md) for Claude Code
@@ -167,6 +178,8 @@ snapshots and Codex actions keep working without reinstallation.
 Ask for a fresh chat in your current client or name a destination explicitly.
 
 - For an empty chat, ask “Open a new Architect conversation.”
+- For a research handoff, ask “Open a Researcher chat and have it check
+  when HTTP permits serving stale responses. Cite the relevant RFC sections.”
 - To assign a task, ask “Start a Teacher chat and ask me to diagnose duplicate
   message delivery.”
 - For a custom role, ask “Use `$agent-role-launch` to start api-review in
@@ -216,6 +229,12 @@ Inspect changes after each turn.
    artifacts without business logic or production wiring.
 6. Open an ordinary chat without the role. Verify the usual behavior, tools
    and permissions. Confirm Architect is absent from automatic delegation.
+
+In a fresh Researcher chat, ask for a read-only briefing for an architect
+on serving stale HTTP responses. Verify that each finding links to supporting
+evidence and distinguishes requirements from deployment practice. Ask for
+more detail on one finding by ID. Check that the ID stays stable and the
+workspace stays unchanged.
 
 In a fresh Teacher chat, propose a design with an unverified assumption.
 Ask for a hint, then a worked solution. Check that Teacher honors both

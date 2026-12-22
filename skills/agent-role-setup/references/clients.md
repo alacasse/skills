@@ -4,9 +4,11 @@ Use Python 3.11+ for installation. No client or Git installation is needed
 to create the files. The following POSIX shell examples assume the
 current directory is the project root. Set `skill` to the installed setup
 skill directory. Other targets here are `antigravity` and `gemini-cli`.
-For Teacher, add `--builtin teacher` to all three installer commands and
-replace `architect` with `teacher` and `Architect` with `Teacher` in the
-launch examples, including the manual Claude Code command.
+For Researcher or Teacher, add `--builtin researcher` or `--builtin teacher`
+to all three installer commands. Replace `architect` and `Architect` in the
+launch examples with the chosen slug and title, including in the manual
+Claude Code command. For example, Researcher uses `researcher.md` and
+`--name=Researcher` in Claude Code and `agy --agent researcher` in Antigravity.
 
 ```sh
 target=claude-code
@@ -56,7 +58,7 @@ can retain its previous prompt. Start fresh to compare variants.
 Claude Code still controls [permissions](https://code.claude.com/docs/en/permissions)
 and [available tools](https://code.claude.com/docs/en/tools-reference). The
 launcher sets no tool list, model, permission mode or approval exception.
-Architect can call `Agent` for independent research, use available web tools
+The role can call `Agent` for independent research, use available web tools
 and request `Edit` or `Write` for authorized documents. Tool availability
 depends on provider, account, settings and active mode. A policy denying
 `Agent` blocks delegation. Plan mode can prevent requested edits. Report
@@ -73,8 +75,8 @@ Project agents go in `.agents/agents/<name>.md`. Personal agents go in
 `~/.gemini/config/agents/<name>.md`. The Markdown body supplies the system
 prompt. The [frontmatter](https://antigravity.google/docs/subagents/)
 allows primary selection (`mainAgent: true`). The title goes in the description.
-`subagent: false` keeps other agents from delegating to Architect.
-As the primary agent, Architect can still
+`subagent: false` keeps other agents from delegating to the installed role.
+As the primary agent, the role can still
 request other agents through `invoke_subagent` when available. The installer
 leaves model, command policy and tool list unset. Google's [plugin guide](https://antigravity.google/docs/build-plugins/#subagents)
 lists all tools as the default while the custom agent table shows an empty

@@ -65,6 +65,11 @@ def test_previous_prompt_requires_matching_builtin_and_exact_extras(tmp_path, mo
     assert not codex.previous_prompt(args, installed.replace(b"Previous", b"Personal"))
     args.builtin = "architect"
     assert not codex.previous_prompt(args, installed)
+    monkeypatch.setitem(
+        codex.LEGACY_PROMPTS, "architect", (len(base), hashlib.sha256(base).hexdigest())
+    )
+    assert not codex.previous_prompt(args, installed)
+    assert codex.previous_prompt(args, installed, older_shortcut=True)
 
 
 @pytest.fixture

@@ -1,14 +1,18 @@
 # One launch policy for installed roles
 
-**Decision:** Architect, Teacher, renamed built-ins and custom roles follow
-the same first-message policy. Skills owns the role definitions, setup
-generator and launch procedure. A downstream installer may select and pin
-them, but must not maintain its own prompt or launcher implementation.
+**Decision:** Architect, Researcher, Teacher, renamed built-ins and custom
+roles follow the same first-message policy. Skills owns the role definitions,
+setup generator and launch procedure. A downstream installer may select and
+pin them, but must not maintain its own prompt or launcher implementation.
 
-**Status:** Skills now combines the shared launch procedure with Desktop
-discovery and preserves known snapshots when adding actions. The remaining
-migration starts at step 2 after verifying publication and matching main
-branches. Installation, menu visibility and live delivery remain unverified.
+**Previous release.** Skills `1864a8c` combined the shared launch procedure
+with Desktop discovery and preserved known snapshots when adding actions.
+The downstream `codex-config` release at `37b90a0` distributes Architect and
+opt-in Teacher from that revision.
+
+**Researcher.** The generator now supports `--builtin researcher`. A downstream
+release can select Researcher separately after pinning and verifying the new
+Skills revision. The earlier pin contains only Architect and Teacher.
 
 ## Observable contract
 
@@ -30,7 +34,10 @@ infer authorization from another thread. Keep host checks, permissions,
 project selection and the prohibition on simulated Codex variables intact.
 Retain client-specific instructions and safe manual fallbacks outside Desktop.
 
-## Migration order
+## Historical migration plan for Architect and Teacher
+
+The following steps document the earlier release plan. They do not describe
+the deployment status of any installation or a rollout plan for Researcher.
 
 ### 1. Reconcile Skills before changing the installation
 

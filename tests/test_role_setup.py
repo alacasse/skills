@@ -99,6 +99,8 @@ def test_project_role_portable_and_repeatable(install, tmp_path):
         ([], "architect"),
         (["--builtin", "architect", "--name", "design"], "design"),
         (["--builtin", "teacher"], "teacher"),
+        (["--builtin", "researcher"], "researcher"),
+        (["--builtin", "researcher", "--name", "standards"], "standards"),
         (["--name", "investigator", "--prompt", SKILL / "assets/teacher.md"], "investigator"),
         (["--name", "architect", "--prompt", SKILL / "assets/teacher.md"], "architect"),
     ],
@@ -290,32 +292,56 @@ def test_native_profile_preserves_personal_read_only(install, tmp_path):
     )
 
 
-def test_personal_teacher_profile_and_launch_skill(install, tmp_path):
+@pytest.mark.parametrize("slug", ["teacher", "researcher"])
+def test_personal_builtin_profile_and_launch_skill(install, tmp_path, slug):
     args = ("--target", "codex", "--scope", "user", "--no-action")
     home = tmp_path / "custom home"
     skills = tmp_path / ".agents/skills"
-    install(*args, "--builtin", "teacher")
+    install(*args, "--builtin", slug)
     assert not home.exists() and not skills.exists()
-    install(*args, "--builtin", "teacher", "--apply")
-    install(*args, "--name", "teacher", "--status")
-    config = tomllib.loads((home / "teacher.config.toml").read_text())
-    assert config["model_instructions_file"] == "prompts/teacher.md"
-    assert (home / "prompts/teacher.md").read_bytes() == (
-        SKILL / "assets/teacher.md"
+    install(*args, "--builtin", slug, "--apply")
+    install(*args, "--name", slug, "--status")
+    config = tomllib.loads((home / f"{slug}.config.toml").read_text())
+    assert config["model_instructions_file"] == f"prompts/{slug}.md"
+    assert (home / f"prompts/{slug}.md").read_bytes() == (
+        SKILL / f"assets/{slug}.md"
     ).read_bytes()
-    skill = (skills / "teacher/SKILL.md").read_text()
-    assert yaml.safe_load(skill.split("---\n")[1])["name"] == "teacher"
-    assert 'bin/codex-teacher" --title=Teacher' in skill
+    skill = (skills / slug / "SKILL.md").read_text()
+    assert yaml.safe_load(skill.split("---\n")[1])["name"] == slug
+    assert f'bin/codex-{slug}" --title={slug.title()}' in skill
     assert "Ctrl+Shift+P" in skill
-    assert "Run: Teacher" in skill
+    assert f"Run: {slug.title()}" in skill
     assert "agent-role-setup" in skill
     assert 'test -n "${CODEX_THREAD_ID:-}" && python3 -I ' in skill
-    assert (home / "bin/codex-teacher").is_file()
+    assert (home / f"bin/codex-{slug}").is_file()
     assert not (home / "architect.config.toml").exists()
     assert not (home / "config.toml").exists()
     install(*args, "--apply")
-    install(*args, "--builtin", "teacher", "--status")
+    install(*args, "--builtin", slug, "--status")
     install(*args, "--status")
+
+
+def test_researcher_joins_existing_desktop_actions(install, tmp_path):
+    project = tmp_path / "test project"
+    options = ("--scope", "project", "--project", project)
+    install(*options, "--apply")
+    install(*options, "--builtin", "teacher", "--extend", "--apply")
+    original = tomllib.loads((project / ENV).read_text())["actions"]
+    researcher = (*options, "--builtin", "researcher", "--sandbox", "read-only")
+    install(*researcher, "--apply", expected=1)
+    install(*researcher, "--extend", "--apply")
+    install(*researcher, "--status")
+    actions = tomllib.loads((project / ENV).read_text())["actions"]
+    assert actions[:-1] == original
+    assert [a["name"] for a in actions] == ["Architect", "Teacher", "Researcher"]
+    assert actions[-1]["command"] == (
+        "python3 -I .codex/roles/bin/codex-researcher --title=Researcher"
+    )
+    profile = project / ".codex/roles/researcher.config.toml"
+    assert tomllib.loads(profile.read_text()) == {
+        "model_instructions_file": "prompts/researcher.md",
+        "sandbox_mode": "read-only",
+    }
 
 
 def test_existing_personal_teacher_reused_without_rewriting_files(install, tmp_path):
@@ -360,6 +386,30 @@ def test_edited_personal_teacher_skill_is_not_reused(install, tmp_path, legacy):
     install(*args, "--project", project, "--apply", expected=1)
     assert skill.read_bytes() == edited
     assert not list(project.iterdir())
+
+
+def test_add_action_preserves_previous_architect_prompt_and_exact_extras(install, tmp_path):
+    extra = tmp_path / "extra.md"
+    extra.write_bytes(b"Project guidance.\n")
+    args = ("--scope", "user", "--builtin", "architect", "--extra-prompt", extra)
+    install(*args, "--no-action", "--apply")
+    prompt = tmp_path / "custom home/prompts/architect.md"
+    fixture = Path(__file__).parent / "fixtures/role-prompts/architect-1864a8c.txt"
+    previous = fixture.read_bytes() + b"\n\n" + extra.read_bytes()
+    prompt.write_bytes(previous)
+    before = prompt.stat().st_mtime_ns
+    project = tmp_path / "test project"
+    options = (*args, "--project", project)
+    extra.write_bytes(b"Changed guidance.\n")
+    install(*options, "--apply", expected=1)
+    assert not list(project.iterdir())
+    extra.write_bytes(b"Project guidance.\n")
+    result = install(*options, "--apply")
+    assert "preserve previous prompt" in result.stdout
+    install(*options, "--status")
+    assert (prompt.read_bytes(), prompt.stat().st_mtime_ns) == (previous, before)
+    prompt.write_bytes(previous.replace(b"collaborative", b"COLLABORATIVE"))
+    install(*options, "--status", expected=1)
 
 
 @pytest.mark.parametrize("snapshot", ["architect-07847f8", "teacher-50a9d98"])

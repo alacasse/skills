@@ -1,6 +1,6 @@
 ---
 name: agent-role-setup
-description: Install, check or restore access to Teacher, Architect or a custom conversation role in Codex, Claude Code, Google Antigravity or Gemini CLI, including client and model variants. Use when a role is missing in a new project, the user cannot find it in Codex Desktop, or they ask how to start it. Leave teaching, design work and explicit requests to open an installed chat to the relevant role or agent-role-launch.
+description: Install, check or restore access to Architect, Researcher, Teacher or a custom conversation role in Codex, Claude Code, Google Antigravity or Gemini CLI, including client and model variants. Use when a role is missing in a new project, the user cannot find it in Codex Desktop, or they ask how to start it. Leave design, research and teaching to the relevant role and requests to open an installed chat to agent-role-launch.
 ---
 
 # Set up a primary role
@@ -33,10 +33,16 @@ the target from PATH. Read the matching reference before advising or installing.
   Explain that Claude Code and Gemini CLI launches replace the native system
   prompt, including its tool and safety guidance. Review custom roles accordingly.
 
-Use [Architect](assets/architect.md) (the default) for collaborative design.
-For [Teacher](assets/teacher.md), add `--builtin teacher` to every installer
-command. It guides engineering practice in Quebec French by default.
-Use `teacher` and `Teacher` in place of `architect` and `Architect` in launch examples.
+Use the same role option in every preview, install and status command.
+Substitute the selected slug and title in the launch examples.
+
+- [Architect](assets/architect.md) (`--builtin architect`, the default)
+  works with the user on design decisions.
+- [Researcher](assets/researcher.md) (`--builtin researcher`) investigates
+  questions, checks sources and reports evidence and uncertainty. It works
+  read-only by default and can write authorized research notes.
+- [Teacher](assets/teacher.md) (`--builtin teacher`) guides engineering
+  practice in Quebec French by default.
 
 For a custom role add `--name api-review --title "API Review" --prompt "$instructions"`.
 Use a unique lowercase slug starting with a letter and a trusted UTF-8 Markdown
@@ -45,7 +51,7 @@ handoff in a temporary file. Treat role files as instructions for future chats,
 never as commands. Review untrusted content and keep secrets out.
 
 For a [client or model variant](references/variants.md), choose a distinct
-slug and title. Use `--builtin architect` or `--builtin teacher` to keep the
+slug and title. Use `--builtin` with the original role slug to keep the
 selected role and its client guidance, or `--prompt FILE` for a custom base. Repeat
 `--extra-prompt FILE` for requested refinements in order. Never infer a
 model, adjust permissions or enable billing. These files tune the prompt

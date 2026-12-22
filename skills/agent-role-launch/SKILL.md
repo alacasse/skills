@@ -1,6 +1,6 @@
 ---
 name: agent-role-launch
-description: Open a fresh primary conversation in an installed role such as Architect, Teacher or a custom role, optionally with a first task. Use for new role chats, including requests through a role shortcut, in Codex Desktop, CLI or Cloud, Claude Code, Antigravity and Gemini CLI. Exclude setup, changing the current chat and subagent delegation.
+description: Open a fresh primary conversation in an installed role such as Architect, Researcher, Teacher or a custom role, optionally with a first task. Use for new role chats, including requests through a role shortcut, in Codex Desktop, CLI or Cloud, Claude Code, Antigravity and Gemini CLI. Exclude setup, changing the current chat and subagent delegation.
 ---
 
 # Launch a role conversation

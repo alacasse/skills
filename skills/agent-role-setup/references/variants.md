@@ -9,8 +9,8 @@ assumed by default.
 
 ## Build a snapshot
 
-1. `--builtin architect` or `--builtin teacher` selects the shared role and
-   supplies its default name. Override the name for variants. Claude Code,
+1. Choose `--builtin architect`, `--builtin researcher` or `--builtin teacher`.
+   Each supplies a default name. Override the name for variants. Claude Code,
    Antigravity and Gemini CLI also get their own tool guidance from
    `assets/clients/<target>.md`. Codex uses the shared definition directly.
 2. Alternatively, `--prompt FILE` uses your own complete role verbatim.

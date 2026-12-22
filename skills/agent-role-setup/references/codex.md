@@ -1,17 +1,20 @@
 # Codex profiles and Linux Desktop actions
 
 The role replaces the base instructions in new profile chats.
-For Teacher, add `--builtin teacher` to each install, preview and status
-command. For Linux Desktop, guide the user through Run. A personal CLI
-profile can also start a new session with `codex --profile teacher`.
+Architect is the default. For Researcher or Teacher, add `--builtin researcher`
+or `--builtin teacher` to each preview, install and status command. On Linux
+Desktop, guide the user through Run with the selected title. For example,
+Researcher uses **Run: Researcher** or `$researcher`. With a personal CLI
+profile, use `codex --profile researcher` or `codex --profile teacher`.
 
-Both bundled roles default to a `workspace-write` sandbox for requested artifacts.
+Bundled roles default to a `workspace-write` sandbox for requested artifacts.
+Researcher's read-only default is a prompt instruction.
 Use `--sandbox read-only` for a read-only role. Keep model, reasoning effort,
 approval policy and other preferences inherited. Preserve personal read-only
 settings with `--sandbox read-only`. If a named permissions profile is active,
 report the incompatibility. Do not disable it to make the launcher work.
 The profile keeps the session's existing tools and agents. It does not
-register Architect as a subagent or enable Plan Mode. Some Codex versions
+register the role as a subagent or enable Plan Mode. Some Codex versions
 require explicit delegation instructions from the user, AGENTS.md or a skill.
 When testing delegation, ask directly for subagents. A role prompt alone
 cannot override the client's policy.
