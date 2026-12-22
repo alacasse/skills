@@ -2,14 +2,18 @@
 
 The role replaces the base instructions in new profile chats.
 Architect is the default. For other roles, add `--builtin challenger`,
-`--builtin researcher` or `--builtin teacher` to each preview, install and
-status command. On Linux Desktop, guide the user through Run with the
-selected title. For example, Challenger uses **Run: Challenger** or
-`$challenger`. With a personal CLI profile, use `codex --profile challenger`,
+`--builtin experimenter`, `--builtin researcher` or `--builtin teacher` to
+each preview, install and status command. On Linux Desktop, guide the user
+through Run with the selected title. For example, Experimenter uses
+**Run: Experimenter** or `$experimenter`. With a personal CLI profile,
+use `codex --profile challenger`, `codex --profile experimenter`,
 `codex --profile researcher` or `codex --profile teacher`.
 
 Bundled roles default to a `workspace-write` sandbox. Challenger's read-only
-scope and Researcher's read-only default are prompt instructions.
+scope, Experimenter's protocol-only default and Researcher's read-only
+default are prompt instructions. Opening Experimenter grants no permission
+to execute a trial. The user must authorize it and its effects directly
+in that conversation.
 Use `--sandbox read-only` for a read-only role. Keep model, reasoning effort,
 approval policy and other preferences inherited. Preserve personal read-only
 settings with `--sandbox read-only`. If a named permissions profile is active,
@@ -17,8 +21,9 @@ report the incompatibility. Do not disable it to make the launcher work.
 The profile keeps the session's existing tools and agents. It does not
 register the role as a subagent or enable Plan Mode. Some Codex versions
 require explicit delegation instructions from the user, AGENTS.md or a skill.
-When testing delegation, ask directly for subagents. A role prompt alone
-cannot override the client's policy.
+When testing delegation, ask directly for subagents. The shared delegation
+instructions cannot override client policy. An older recognized prompt
+keeps its original rules even when adding a new action succeeds.
 
 ## Choose where files go
 

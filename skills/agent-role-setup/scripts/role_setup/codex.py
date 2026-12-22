@@ -24,8 +24,18 @@ PREVIOUS_LAUNCHERS = {
 # Base prompt sizes and digests. Match any requested extras separately.
 PREVIOUS_PROMPTS = {
     "architect": (
+        (13001, "1e5ca4cca3383789dd8ff8c60267c7856e7ce869238d20ad9462ff9c3f739aa3"),
         (11307, "4aa038437e283de5f8950b773d81ab449910f3c8c0580aa3eeccf0f01f2a942b"),
         (9936, "b04d708421e2d4525f8091b12491368eac2fc97489d1a15c081f89a89231936a"),
+    ),
+    "challenger": (
+        (3236, "b0c5205183bada7098f363644bba347b3ee4fb564bcad79b869402b70f454c85"),
+    ),
+    "researcher": (
+        (3712, "11125003f1f079877730e53d5874a50321ddf89db47e8dbd3c0ffbb0a557ec33"),
+    ),
+    "teacher": (
+        (10651, "d3950a5d04348db7555438f6731c9306a0d9892443df08d1f081edeb847c0e56"),
     ),
 }
 # These older prompts were accepted only with a previous shortcut.

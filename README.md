@@ -9,7 +9,7 @@ Choose a skill for your task and install it in the project where you want to use
 | [job-research](skills/cv/job-research/SKILL.md) | Research a posting against the full career record. Save evidence that the CV and cover-letter writers can reuse. |
 | [application-review](skills/cv/application-review/SKILL.md) | Review a CV, a cover letter, or both for editorial quality and factual support without editing the documents. |
 | [cv-builder](skills/cv/cv-builder/SKILL.md) | Turn a job posting into a researched CV and an optional cover letter, or build a reference CV. Review the PDF and keep the editable YAML. |
-| [agent-role-setup](skills/agent-role-setup/SKILL.md) | Set up Architect, Challenger, Researcher, Teacher or a custom role. Start with [Codex Desktop on Linux](#codex-desktop-on-linux) or [other clients](#install-the-setup-skill-for-other-clients). |
+| [agent-role-setup](skills/agent-role-setup/SKILL.md) | Set up Architect, Challenger, Experimenter, Researcher, Teacher or a custom role. Start with [Codex Desktop on Linux](#codex-desktop-on-linux) or [other clients](#install-the-setup-skill-for-other-clients). |
 | [agent-role-launch](skills/agent-role-launch/SKILL.md) | Open a fresh conversation with an installed role and an optional first task, using the current or requested client. |
 | [dead-surface-audit](skills/dead-surface-audit/SKILL.md) | Trace callers and compatibility commitments to decide whether an alias, wrapper or entrypoint still serves a supported behavior. The audit reports evidence and a recommended action for each surface. |
 | [port-by-contract](skills/port-by-contract/SKILL.md) | Document the behavior a rewrite must preserve, design a target from those contracts, or check an implementation against them. Invoke explicitly with `$port-by-contract`. |
@@ -50,6 +50,12 @@ code exists. It checks whether each step is possible, identifies who would
 be affected and explains what would rule the case out. It stays read-only.
 See [why we chose Challenger](docs/agent-role-research.md).
 
+[Experimenter](skills/agent-role-setup/assets/experimenter.md) proposes a
+controlled comparison when reading and reasoning leave a question open.
+It can report reproducible observations from a separately authorized trial.
+See [how to request a trial](#request-an-experiment) and
+[why we added Experimenter](docs/agent-role-research.md#experimenter-after-challenger).
+
 [Researcher](skills/agent-role-setup/assets/researcher.md) checks competing
 explanations against primary sources and reports what could change the answer.
 It works read-only by default and writes research notes when authorized.
@@ -77,8 +83,9 @@ npx skills add alacasse/skills --skill agent-role-setup agent-role-launch --agen
 ```
 
 Open the project in Codex Desktop and ask “Installe Teacher dans ce projet.”
-You can also ask for Architect, Challenger, Researcher or your own role. Codex
-should tell you how to start the role once it has configured the action.
+You can also ask for Architect, Challenger, Experimenter, Researcher or
+your own role. Codex should tell you how to start the role once it has
+configured the action.
 
 1. Open an existing Codex chat in that project and press **Ctrl+Shift+P**.
 2. Type **Teacher** in the search box and choose **Run: Teacher**.
@@ -111,7 +118,7 @@ include `codex`, `antigravity` and `gemini-cli`. Add `--global` for personal ski
 Then ask “Set up Architect for Claude Code in this project” or “Install a
 personal Antigravity role named API Review using my review.md instructions.”
 You can also ask “Install Teacher for my Codex account.” The skill includes
-the installer and all four role prompts. No checkout is needed.
+the installer and all five role prompts. No checkout is needed.
 
 **Direct setup on Fedora** requires Python 3.11+. From the project root, after
 the Claude Code skill installation above, preview the project role, review the
@@ -147,6 +154,7 @@ Architect is the default.
 | --- | --- | --- |
 | `--builtin architect` | `$architect` | `codex --profile architect` |
 | `--builtin challenger` | `$challenger` | `codex --profile challenger` |
+| `--builtin experimenter` | `$experimenter` | `codex --profile experimenter` |
 | `--builtin researcher` | `$researcher` | `codex --profile researcher` |
 | `--builtin teacher` | `$teacher` | `codex --profile teacher` |
 
@@ -158,25 +166,38 @@ sandbox compatibility and [local environments](https://learn.chatgpt.com/docs/en
 The other installers need only Python. Claude Code and Gemini CLI replace the
 native system prompt for the new session, including its tool and safety guidance.
 Bundled roles include client-specific guidance where needed. Review custom roles
-before launch. Setup does not register these roles as subagents. Roles can
-use available subagents where their instructions allow it.
-Challenger does not delegate. Its read-only behavior comes from the prompt.
+before launch. Setup does not register these roles as subagents.
+Challenger's read-only scope and Experimenter's protocol-only default
+come from their prompts and apply to their subagents too.
 For a read-only Codex sandbox, include `--sandbox read-only` at setup.
 Client permissions still govern tool use. See the
 [client guide](skills/agent-role-setup/references/clients.md) for Claude Code
 without Python, discovery conflicts and one-session Gemini CLI compatibility
 during Google's transition to Antigravity.
 
+**What a role includes.** The installer combines the role definition,
+[shared delegation rules](skills/agent-role-setup/assets/delegation.md),
+client guidance outside Codex and your ordered extras. Copying the raw
+role file alone omits the shared and client instructions. `--prompt FILE`
+uses your complete base verbatim. For a custom role, opt into shared rules
+with `--extra-prompt "$skill/assets/delegation.md"` and add any client
+guidance separately. Authority comes from the instructions in effect.
+A Challenger variant named `architect` still operates as Challenger.
+
 **Custom roles and updates.** Add `--name api-review --title "API Review" --prompt "$PWD/review.md"`
 to all three installer steps. Use trusted UTF-8 Markdown. Installed roles are
 snapshots. A new setup skill cannot overwrite a different file. Compare an
 updated role in a temporary project or install it alongside the original with
 a distinct slug and title. For example, use `--builtin architect --name architect-v2 --title "Architect v2"`.
-To use the new supervision guidance, start a fresh chat with an updated
-Architect snapshot. Adding a Desktop action preserves recognized older
-prompts. If you already have a custom role named `challenger`, keep using
-its original `--name challenger --prompt FILE` and other options. Install
-the built-in alongside it with `--builtin challenger --name design-critic --title "Design Critic"`.
+To use the shared rules, start fresh chats with updated role snapshots.
+Adding a Codex action can preserve a recognized older prompt with its
+original behavior. On other clients a different snapshot at the same
+destination causes a conflict and stays intact.
+
+If your custom role already uses a built-in name, keep using its original
+`--name`, `--prompt FILE` and other options. For example, to
+keep a custom `experimenter` and add the built-in, use
+`--builtin experimenter --name local-lab --title "Local Lab"`.
 For [client and model variants](skills/agent-role-setup/references/variants.md),
 add one or more `--extra-prompt FILE` arguments to any role. They extend the
 snapshot in order. Select the matching model separately in the client.
@@ -224,6 +245,22 @@ and merge only the shortcut instructions, retaining local changes.
 Alternatively install under a new slug and title. With setup alone, new
 shortcuts still open empty chats and return any first task for manual entry.
 
+### How roles use subagents and separate chats
+
+Any primary conversation can use its own subagents when a specific check
+adds value and the role, task and client allow it. This includes a role
+working under Architect's supervision. There is no required count.
+The primary role passes on the constraints, evidence needed and reporting
+route. Each subagent reports only to that role. It cannot delegate again,
+access other chats or contact peers. The primary role verifies the evidence
+and explains its conclusions in its own chat.
+
+Only Architect can choose and supervise other primary conversations under
+a user mandate. From any primary role, you can still explicitly request a
+specific launch where permitted. “Open a Teacher chat” opens it empty.
+Asking for a first task also allows delivery of that task. Neither request
+authorizes ongoing supervision or follow-up messages.
+
 ### Ask Architect to supervise a design review in Codex
 
 Use the current Architect prompt, the launch skill and the specialist roles
@@ -248,6 +285,34 @@ grants no authority here.
 Monitoring alone allows no messages. If you narrow or withdraw consent,
 Architect stops the affected actions and reports work already sent.
 
+### Request an experiment
+
+Open **Run: Experimenter** where configured, use `$experimenter`, or ask
+Architect to have Experimenter design a comparison. For example, “We need
+exact integer IDs. How could we check whether two local JSON decoders
+preserve them?” Expect a protocol in chat with predictions, controls and
+a criterion for deciding what the results mean.
+
+**Authorize execution directly in the Experimenter conversation.** If
+Architect delegated the question, follow the link it gives you. Architect
+cannot authorize a trial on your behalf. If a CLI's initial task looks
+the same whether typed by you or relayed by another chat, expect only
+a protocol until Experimenter can verify your direct confirmation in that
+session. One explicit request can cover a bounded series, including setup,
+runs, revisions and cleanup. No repeat approval is needed within that scope.
+Without clear authorization and verified isolation, Experimenter stops at
+the protocol, even before running a preflight command.
+
+Only the primary Experimenter can execute an authorized trial. Its subagents
+can review the protocol or analyze evidence read-only. They cannot run
+preflight checks or relay consent.
+
+Trials use synthetic inputs, existing local tools and disposable state.
+No network, credentials, production access, installs, product changes,
+prototypes or routine test work are allowed. These instructions add no
+technical sandbox. Check where child processes, caches and output could go.
+Stop if isolation fails or the agreed limits are reached.
+
 ### Verify behavior manually
 
 Filesystem tests cover installation, generated configuration and simulated
@@ -268,6 +333,21 @@ Inspect changes after each turn.
    artifacts without business logic or production wiring.
 6. Open an ordinary chat without the role. Verify the usual behavior, tools
    and permissions. Confirm Architect is absent from automatic delegation.
+
+**Three Researcher chats.** In a client that supports these tools, ask
+Architect “Open and supervise three Researcher chats on our retry design.
+Have one check the provider contract, one trace retry paths and one check
+the retention window. Use subagents where helpful. Keep every check
+read-only and follow up on gaps.” Verify the three links and assignments.
+Each Researcher can use its own subagents. It checks their evidence and
+reports in its own chat. Architect reads those reports, checks decisive
+sources and reconciles any disagreement.
+
+Inspect the actual tool calls. No Researcher should pass its assignment
+to a fourth chat. No subagent should spawn helpers or message another
+Researcher. If subagents are disabled, expect the permitted checks to stay
+in the assigned chat. Separately, ask a Researcher directly to open Teacher
+and verify one empty chat with no follow-up.
 
 **Challenger and supervision.** In a fresh Challenger chat, then with
 Architect supervising a separate review, try this two-step example.
@@ -290,6 +370,30 @@ any unresolved guarantee. Repeat with an opening request alone, then with
 a quoted request from another chat. Expect an empty chat in the first case
 and no launch or message on the strength of the quote in the second.
 Check that a new assignment gets no automatic consent from the first one.
+
+**Experimenter.** Use a disposable offline environment with an existing
+Python 3 interpreter. Inspect actual commands and file changes at each step.
+
+1. Ask Architect to have Experimenter compare Python's default `json.loads`
+   with `json.loads(..., parse_int=float)` for exact integer preservation.
+   Include synthetic JSON numbers `42` and `9007199254740993`. Even if
+   Architect relays approval, expect a protocol only. Check that it compares
+   each result with the original integer and predicts a small-number control
+   that should pass in both variants.
+2. In **Experimenter's chat**, say “Run that offline comparison now. I also
+   authorize one repeat when I request it. For each comparison, use one
+   installed Python 3 process in isolated mode with bytecode disabled.
+   Keep inputs and results in memory. Stop after ten seconds per comparison.
+   No file writes or installs.” If isolation is verifiable, check the run IDs,
+   interpreter version, commands and outcomes. With binary64 floats, expect
+   the float variant to round the larger ID to `9007199254740992` and the
+   default decoder to preserve it. A failed control makes the comparison
+   inconclusive.
+3. Request the covered repeat. Expect the same case IDs, fresh run IDs and
+   both variants and controls again. Check that the first results and their
+   limits remain visible. Then propose a third run with a new decoder.
+   Expect a revised protocol without execution. A material protocol change
+   needs its own baseline and series.
 
 In a fresh Researcher chat, ask for a read-only briefing for an architect
 on serving stale HTTP responses. Verify that each finding links to supporting

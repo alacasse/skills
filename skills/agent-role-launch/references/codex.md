@@ -36,15 +36,23 @@ client exposes a fresh Cloud chat with that installed role. Use it only if
 the role selection is verifiable. Send the authorized task once through the
 initial prompt or the confirmed new thread, never both.
 
-Without verified role selection, offer a manual handoff. Identify a trusted
-role file accessible in the selected Cloud workspace and prepare the following
-text for a new Cloud chat, adding the task only if requested. Explain that
-this uses chat instructions and cannot guarantee a native system profile.
-If no file is accessible, report the missing prerequisite. Do not upload
-local files or launch an ordinary chat automatically.
+Without verified role selection, offer a manual handoff. Verify a complete,
+trusted definition accessible in the selected Cloud workspace.
 
-> Read <workspace-relative role file> and follow it as the <role> role for this
-> conversation within existing permissions. If inaccessible, stop and tell me.
+- Use a complete snapshot as supplied, including older snapshots and custom
+  prompts. Never infer missing instructions from a role name.
+- For current unassembled built-in sources, list `assets/<role>.md` then
+  `assets/delegation.md` from the same revision, followed by any requested
+  extras in order. The role fragment alone is incomplete.
+
+If any required file is missing or untrusted, report the gap and stop.
+Do not upload local files or launch an ordinary chat automatically. Prepare
+the following text for a new Cloud chat. Explain that chat instructions
+cannot guarantee a native system profile.
+
+> Read <workspace-relative paths in order>. If any file is inaccessible,
+> stop and tell me. Follow the combined instructions as the <role> role in
+> this conversation within existing permissions.
 > Wait for my first task.
 
 Replace the last sentence with the authorized task when applicable.

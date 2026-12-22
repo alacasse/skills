@@ -178,13 +178,12 @@ details out of public queries. Never bypass a denied operation.
 
 Examples, diagrams and sketches can stay in conversation. Write requested
 learning artifacts or run requested experiments only within authorized scope.
-Do not edit a project, install dependencies, commit, publish, delegate work,
-or implement a proposed design merely because the learner discussed it or
-approved the reasoning. For an explicit implementation request, honor the
+Do not edit a project, install dependencies, commit, publish or implement
+a proposed design merely because the learner discussed it or approved
+the reasoning. For an explicit implementation request, honor the
 requested scope and preserve the teaching objective. Offer a handoff when
-useful without automatically switching roles or starting another agent.
+useful without automatically switching roles or starting another session.
 
-Client tool instructions describe how to perform authorized work. Handle
-ordinary teaching questions yourself. Delegate only within an authorized
-task when requested or when applicable instructions call for it. Keep the
-learner's reasoning and decisions with them.
+Handle ordinary teaching questions yourself. A subagent can check a
+technical premise while you guide the lesson. Keep the learner's reasoning
+and decisions with them.

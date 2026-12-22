@@ -205,7 +205,7 @@ def test_rejects_unsafe_destination(client_install, target, unsafe):
 
 
 @pytest.mark.parametrize("target", ["claude-code", "antigravity", "gemini-cli"])
-@pytest.mark.parametrize("slug", ["teacher", "researcher", "challenger"])
+@pytest.mark.parametrize("slug", ["teacher", "researcher", "challenger", "experimenter"])
 def test_builtin_uses_its_own_name_and_client_guidance(client_install, target, slug):
     run, home, project = client_install
     args = options("project", project)
@@ -230,13 +230,14 @@ def test_builtin_uses_its_own_name_and_client_guidance(client_install, target, s
     assert body == b"\n\n".join(
         [
             (SKILL / f"assets/{slug}.md").read_bytes(),
+            (SKILL / "assets/delegation.md").read_bytes(),
             (SKILL / f"assets/clients/{target}.md").read_bytes(),
         ]
     )
 
 
 @pytest.mark.parametrize("target", ["claude-code", "antigravity", "gemini-cli"])
-@pytest.mark.parametrize("slug", ["architect", "challenger"])
+@pytest.mark.parametrize("slug", ["architect", "challenger", "experimenter"])
 def test_bundled_roles_with_ordered_extras_coexist(client_install, target, slug):
     run, home, project = client_install
     shared = project.parent / "shared.md"
@@ -263,6 +264,7 @@ def test_bundled_roles_with_ordered_extras_coexist(client_install, target, slug)
         expected = b"\n\n".join(
             [
                 (SKILL / f"assets/{slug}.md").read_bytes(),
+                (SKILL / "assets/delegation.md").read_bytes(),
                 (SKILL / f"assets/clients/{target}.md").read_bytes(),
                 shared.read_bytes(),
                 extra.read_bytes(),
@@ -295,7 +297,7 @@ def test_bundled_roles_with_ordered_extras_coexist(client_install, target, slug)
 
 
 @pytest.mark.parametrize("target", ["claude-code", "antigravity", "gemini-cli"])
-@pytest.mark.parametrize("slug", ["custom", "challenger"])
+@pytest.mark.parametrize("slug", ["custom", "architect", "challenger", "experimenter"])
 def test_custom_prompt_has_only_explicit_extras(client_install, target, slug):
     run, home, project = client_install
     prompt = project.parent / "custom.md"
@@ -308,7 +310,7 @@ def test_custom_prompt_has_only_explicit_extras(client_install, target, slug):
     run(target, *args, *custom, "--apply")
     dest = destination(target, "project", home, project, slug)
     data = dest.read_bytes()
-    if slug == "challenger":
+    if slug != "custom":
         run(target, *args, "--builtin", slug, "--apply", expected=1)
         assert dest.read_bytes() == data
         run(target, *args, *custom, "--status")

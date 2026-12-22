@@ -10,6 +10,8 @@ BUILTIN_ROLES = {
     "and requested design artifacts.",
     "challenger": "Independent reviewer of design guarantees, assumptions "
     "and counterexamples.",
+    "experimenter": "Designs controlled comparisons and reports reproducible "
+    "observations from explicitly authorized isolated trials.",
     "researcher": "Research partner for investigating questions, checking sources "
     "and synthesizing evidence.",
     "teacher": "Software engineering teacher for guided problem solving, "
@@ -54,7 +56,7 @@ def role_prompt(args) -> bytes:
     """Build a snapshot from trusted, explicit sources without template evaluation."""
     if args.builtin:
         assets = Path(__file__).resolve().parents[2] / "assets"
-        sources = [assets / f"{args.builtin}.md"]
+        sources = [assets / f"{args.builtin}.md", assets / "delegation.md"]
         if args.target != "codex":
             sources.append(assets / "clients" / f"{args.target}.md")
     else:

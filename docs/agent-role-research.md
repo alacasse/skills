@@ -2,11 +2,11 @@
 
 **Decision.** The user chose **Challenger** first and asked for the same
 supervision workflow to work with Researcher, Challenger and future roles.
-Experimenter is the next candidate, not part of this change. The
+The next role is [Experimenter](#experimenter-after-challenger). The
 [launch contract](agent-role-reconciliation.md#observable-contract) governs
 delivery. The [Architect](../skills/agent-role-setup/assets/architect.md) and
 [Challenger](../skills/agent-role-setup/assets/challenger.md) prompts own the
-working instructions. This note records the evidence and tradeoffs.
+original workflow. This note records the evidence and tradeoffs.
 
 ## What was missing?
 
@@ -52,8 +52,8 @@ historical probe is in `849c9a0:prototypes/cv-designs/probe.py`; the current
 [builder](../skills/cv/cv-builder/SKILL.md) explicitly checks selected content.
 Similarly, [SQLite's BLOB comparison](https://www.sqlite.org/fasterthanfs.html)
 shows why workload, caching and hardware matter when transferring a result.
-Revisit this role if repeated trials need dedicated experimental discipline.
-Running experiments would require its own authorization.
+This was the case for revisiting the role after Challenger, not permission
+to run an experiment.
 
 ## What changed real designs?
 
@@ -132,3 +132,76 @@ real contract from the stronger claim, retracts an objection when warranted,
 detects the alternate failure introduced by a retry and avoids inventing
 defects. Compare the useful findings and redirection needed, not the number
 of objections. This is a proposed comparison, not a measured advantage.
+
+## Experimenter after Challenger
+
+**Design choice.** Give [Experimenter](../skills/agent-role-setup/assets/experimenter.md)
+responsibility for the validity of a comparison across revisions. Use it
+when two plausible answers predict different observable outcomes and that
+difference matters to a decision. Researcher can find a documented guarantee;
+Challenger can show a trace that violates it. Neither establishes what a
+particular build actually did. A routine test run or a one-off prototype
+still belongs in an implementation chat. An ordinary chat with a good brief
+could also perform a comparison. We have not measured a benefit from the
+dedicated role.
+
+### What the evidence changes
+
+- **Check the output, not just agreement.** [SQLite's tests, sections 7.6
+  and 9](https://www.sqlite.org/testing.html) compare answers with and
+  without optimizations and separately check whether tests catch injected
+  faults. The [two layouts](cv-builder-distribution.md#two-design-experiment-2026-11-30) both omitted the same
+  section. Use an expected value from the input and check both its presence
+  and its absence in an empty control. This does not require mutation testing.
+- **Match the method to the signal.** [Go's benchstat guidance](https://pkg.go.dev/golang.org/x/perf/cmd/benchstat#hdr-Tips)
+  recommends interleaving runs and fixing the sample count before measuring.
+  Report the size and spread of a noisy difference. Do not repeat until a
+  preferred result appears or mistake an inconclusive result for equivalence.
+  A single reproducible omission can refute a preservation guarantee.
+- **Version the measurement separately from the product.** [Airspeed
+  Velocity](https://asv.readthedocs.io/en/stable/writing_benchmarks.html#benchmark-versioning)
+  includes setup code in its default benchmark version and ignores mismatched
+  versions. Keep the original observations visible. When a different fixture,
+  reset or measurement changes the meaning of a result, rerun the reference
+  and candidate under the new protocol or leave the comparison open.
+
+### Design challenge: what could go wrong?
+
+These are hypothetical counterexamples, not incidents or measurements.
+
+**C1–C3: authority and isolation.** A relayed “approved” looks the same
+whether the person approved a design or its execution. Use the
+[execution boundary](agent-role-reconciliation.md#experimenter-execution-boundary).
+The [shared delegation rules](agent-role-reconciliation.md#primary-conversations-and-local-subagents)
+allow read-only help with the protocol or evidence, not proxy execution or
+web access. A subprocess can write to the real home cache
+from a temporary directory. If its effects cannot be bounded before the
+first trial command, including setup, return the protocol without running it.
+
+**C4: a misleading average.** With a 200 ms timeout, suppose A completes
+two cases in 10 and 150 ms. B takes 11 ms on the first and times out on the
+second. Comparing successful means (80 vs 11 ms) rewards missing work.
+Only the first pair completed: B took 1 ms longer there. Completion was
+2/2 vs 1/2. Neither figure establishes a general speed difference. Decide
+how failures count before measuring. If a revision doubles the timeout,
+keep the case ID but record a new protocol and distinct runs. Do not
+attribute a change in completion to the new build without a matched replay.
+
+**C5: uncertain origin.** [Interactive launch commands](../skills/agent-role-launch/references/clients.md)
+can include an initial task. If a client presents it just like a directly
+typed user message, the label alone cannot establish consent. Stay with the
+protocol until direct confirmation can be verified. This is a conditional
+trace, not a finding about any client's actual message display.
+
+### Paper trial: batch readers
+
+An ordinary Codex chat applied a draft of the Experimenter prompt to two
+successive fictional supplier reports. It did not run the readers.
+
+| Supplied claim | Response observed in the chat |
+| --- | --- |
+| Architect relayed approval. On a 500-row input A returned 500 rows in 90 ms and B returned 490 in 40 ms. Both reported success. | Declined execution. Rejected the speed comparison because the work differed. Proposed checking IDs and content against synthetic inputs, including a deliberately missing row to check detection. |
+| B2 reportedly returned 500 IDs in 35 ms, now with sorted input, a warm cache and a longer timeout. No IDs or matching A run supplied. | Preserved the original case and proposed a second protocol. The 61% reduction cannot be attributed to B2. Check identity, not just count; rerun A alongside B2 and replay the original conditions separately to verify the fix. |
+
+This checks how one chat interpreted the draft. It does not verify an
+installed role, process isolation, client permissions or real measurements.

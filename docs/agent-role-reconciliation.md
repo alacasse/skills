@@ -1,17 +1,20 @@
 # One launch policy for installed roles
 
-**Decision:** Architect, Researcher, Challenger, Teacher, renamed built-ins and custom
-roles follow the same first-message policy. Skills owns the role definitions,
-setup generator and launch procedure. A downstream installer may select and
-pin them, but must not maintain its own prompt or launcher implementation.
+**Decision:** Architect, Researcher, Challenger, Experimenter, Teacher,
+renamed built-ins and custom roles follow the same first-message policy.
+Skills owns the role definitions, setup generator and launch procedure.
+A downstream installer may select and pin them, but must not maintain its
+own prompt or launcher implementation.
 
 **Previous release.** Skills `1864a8c` combined the shared launch procedure
 with Desktop discovery and preserved known snapshots when adding actions.
 The downstream `codex-config` release at `37b90a0` distributes Architect and
 opt-in Teacher from that revision.
 
-**Current direction.** Skills `d9f645a` added Researcher. The generator now
-includes Challenger and Architect can supervise other installed roles.
+**Current direction.** Skills `d9f645a` added Researcher and `7f2f28e`
+added Challenger and supervision by Architect. The generator now includes
+Experimenter for controlled comparisons and a shared delegation policy
+for all built-ins.
 See [research, alternatives and decision](agent-role-research.md). A source
 change does not upgrade installed snapshots or a downstream pin.
 
@@ -39,9 +42,82 @@ Retain client-specific instructions and safe manual fallbacks outside Desktop.
 
 An explicit delegation request can cover a whole assignment, not future
 unrelated work. It does not grant permission to implement a design, install a
-role, cross a client boundary or delegate recursively. Distinguish the first
-task from a new, authorized follow-up in the same chat. A missing confirmation
-is not an invitation to reissue the first task as a follow-up.
+role, cross a client boundary or pass the assignment on to more chats.
+Distinguish the first task from a new, authorized follow-up in the same
+chat. A missing confirmation is not an invitation to reissue the first
+task as a follow-up.
+
+## Primary conversations and local subagents
+
+**User decision.** Only Architect orchestrates independent conversations.
+Every primary role can use its own subagents when that helps and the client,
+role and assignment allow it. These are different operations:
+
+| Situation | Who does what |
+| --- | --- |
+| A person opens Teacher directly or asks to open a specific role | No Architect intermediary is required. Honor the explicit launch within the rules above. A requested launch does not turn Teacher into a supervisor of other chats. |
+| Architect commissions three independent Researcher conversations | With the necessary mandate, Architect assigns and follows the three leads. Each may use local subagents or work alone. Each checks sources and posts its synthesis in its own conversation. Architect reads the three reports, verifies decisive evidence and resolves disagreements. |
+| A local subagent needs another opinion or broader access | It reports the gap to its own lead. It cannot delegate again, open a chat, message peers or report directly to another conversation. No automatic forwarding is needed or authorized. |
+| A client lacks subagents or the person disallows them | The lead does what it can directly and explains material limits. Another conversation is not a fallback for a denied tool. |
+
+The lead passes the limits and reporting route in each brief. This matters
+when the recipient is an ordinary implementation chat, an old installation
+or a subagent that does not inherit its parent's instructions. A brief can
+restrict the work but cannot override stricter rules at the destination.
+
+**Implementation choice.** The generator includes the
+[shared instructions](../skills/agent-role-setup/assets/delegation.md)
+in every built-in, including future additions and renamed variants. A name
+does not confer Architect's authority. A complete custom prompt stays
+verbatim; opt in explicitly as described in the
+[variant guide](../skills/agent-role-setup/references/variants.md).
+These are prompt instructions, not a change to client permissions or
+registration of the roles themselves as subagents.
+
+**Paper check.** An ordinary chat interpreted six scenarios covering the
+three Researcher leads, a subagent inheriting its parent's prompt, a direct
+Teacher request, Challenger renamed `architect`, an Experimenter preflight
+and unavailable or disallowed subagents. It initially questioned whether
+“open Challenger about retries” should send a task. After clarification,
+it treated this as an empty launch and correctly traced the reporting
+restriction through an ordinary implementation chat to its reviewer.
+No chats or subagents were launched by that simulation. The
+[manual checks](../README.md#verify-behavior-manually) cover actual routing.
+
+## Experimenter execution boundary
+
+Opening [Experimenter](../skills/agent-role-setup/assets/experimenter.md)
+and requesting a comparison from Architect yields a protocol, not permission
+to run it. If execution is needed, Architect points the person to that
+conversation. Only a direct user request there can authorize the trial and
+its effects, including setup and cleanup. One request can cover a bounded
+series. Recheck coverage on revision; stop if withdrawn or exceeded.
+Local subagents can check the protocol or analyze supplied results
+read-only. Only the Experimenter lead may conduct an authorized trial.
+
+Client permissions remain necessary. The prompt is not an isolation mechanism.
+If the role cannot establish isolation before the first trial command, it
+reports the missing condition instead of trying the command. Neither consent
+nor an available tool extends this role to production, installation or
+product changes. See [design challenges and comparison criteria](agent-role-research.md#experimenter-after-challenger).
+
+## Experimenter and shared delegation verification in Skills
+
+Temporary user and project installations covered all five built-ins on
+Codex, Claude Code, Antigravity and Gemini CLI (40 combinations). The
+manual Claude Code recipe matched the generated prompt using a stub.
+For each of the four built-ins from `7f2f28e`, Codex reused the snapshot
+when adding an action. The other three targets refused replacement without
+changing the old files. These checks do not upgrade previous instructions.
+
+The tests also cover a custom role named `experimenter`, renamed roles,
+ordered extras and conflicts with local changes. The
+[paper exercise](agent-role-research.md#paper-trial-batch-readers)
+used a draft, not a live profile.
+
+The next check is the [manual comparison](../README.md#verify-behavior-manually)
+in a disposable, isolated client. Inspect the actual recipient, consent,
+commands, side effects and replay. Generation tests cannot establish these.
 
 ## Challenger verification in Skills
 

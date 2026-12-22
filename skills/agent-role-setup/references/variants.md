@@ -9,14 +9,16 @@ assumed by default.
 
 ## Build a snapshot
 
-1. Choose `--builtin architect`, `--builtin challenger`, `--builtin researcher`
-   or `--builtin teacher`.
-   Each supplies a default name. Override the name for variants. Claude Code,
-   Antigravity and Gemini CLI also get their own tool guidance from
-   `assets/clients/<target>.md`. Codex uses the shared definition directly.
+1. Choose `--builtin architect`, `--builtin challenger`, `--builtin experimenter`,
+   `--builtin researcher` or `--builtin teacher`.
+   Each supplies a default name. The installer combines `assets/<role>.md`,
+   `assets/delegation.md` and, outside Codex, `assets/clients/<target>.md`
+   in that order. Renaming a variant changes none of these instructions.
 2. Alternatively, `--prompt FILE` uses your own complete role verbatim.
-   For a custom role, explicitly include any useful client guidance with
-   `--extra-prompt "$skill/assets/clients/claude-code.md"`, for example.
+   A raw built-in file used this way also omits the shared rules and client
+   guidance. To opt in, append `--extra-prompt "$skill/assets/delegation.md"`
+   and any desired client file explicitly. The rules alone do not give a
+   custom role Architect's authority to coordinate other sessions.
 3. Each `--extra-prompt FILE` adds one file in argument order. The installer
    inserts two LF bytes between parts and performs no template expansion.
    Antigravity wraps the result in native frontmatter. Review the combined
@@ -26,8 +28,10 @@ assumed by default.
 Use a distinct slug and title for each variant. The installer lists the
 sources during preview. It never searches nearby directories for extra
 instructions. To apply or check, repeat exactly the same command with
-`--apply` or `--status`. Changed sources cause a conflict at an existing
-destination. Updating a source never mutates a previously installed role.
+`--apply` or `--status`. Changed sources normally cause a conflict at an
+existing destination. Codex can reuse recognized older snapshots when
+adding an action. Check which prompt was preserved. Use a new slug and
+title to compare the updated instructions without replacing the original.
 
 For example, set `skill` to the absolute setup skill directory and `tuning` to
 a trusted folder with the Markdown files you prepared. These are independent
@@ -45,6 +49,7 @@ python3 -EsB "$skill/scripts/install.py" --target gemini-cli --scope project --p
 
 python3 -EsB "$skill/scripts/install.py" --target claude-code --scope user \
   --name api-review-d --prompt "$tuning/api-review.md" \
+  --extra-prompt "$skill/assets/delegation.md" \
   --extra-prompt "$tuning/claude-code.md" --extra-prompt "$tuning/model-d.md"
 ```
 

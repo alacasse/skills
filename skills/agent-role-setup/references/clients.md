@@ -4,13 +4,20 @@ Use Python 3.11+ for installation. No client or Git installation is needed
 to create the files. The following POSIX shell examples assume the
 current directory is the project root. Set `skill` to the installed setup
 skill directory. Other targets here are `antigravity` and `gemini-cli`.
-For a different role, add `--builtin challenger`, `--builtin researcher` or
-`--builtin teacher` to all three installer commands. Replace `architect` and
-`Architect` in the launch examples with the chosen slug and title, including
-in the manual Claude Code command. For example, Challenger uses `challenger.md` and
+For a different role, add `--builtin challenger`, `--builtin experimenter`,
+`--builtin researcher` or `--builtin teacher` to all three installer commands.
+Replace `architect` and `Architect` in the launch examples with the chosen
+slug and title, including in the manual Claude Code command. For example,
+Challenger uses `challenger.md` and
 `--name=Challenger` in Claude Code and `agy --agent challenger` in Antigravity.
-Respect each role's limits when using client tools. Challenger stays
-read-only and does not delegate, even when the client supports subagents.
+Respect each role's limits even when client guidance describes additional
+tools. Challenger stays read-only. Experimenter defaults to a protocol
+until the user authorizes a specific isolated trial and its effects in
+that conversation. If the origin of an initial CLI task is unclear, keep
+the protocol-only default until the user confirms directly in that session.
+Both may use subagents within their limits. Only Experimenter itself may
+execute a permitted trial. Its subagents can review the protocol or analyze
+the evidence read-only.
 
 ```sh
 target=claude-code
@@ -39,14 +46,21 @@ claude --system-prompt-file "$PWD/.claude/roles/architect.md" --name=Architect
 claude --system-prompt-file "$HOME/.claude/roles/architect.md" --name=Architect
 ```
 
-**Without Python**, combine the two bundled files in a new temporary snapshot
-or pass your own complete Markdown file. With the project setup skill installed,
-run the following in a POSIX shell.
+**Without Python**, combine the role, shared delegation rules and client
+guidance in a new temporary snapshot. With the project setup skill installed,
+run the following in a POSIX shell. For a complete custom prompt, pass the
+file directly instead.
 
 ```sh
 skill="$PWD/.claude/skills/agent-role-setup"
 role=$(mktemp) &&
-  cat "$skill/assets/architect.md" "$skill/assets/clients/claude-code.md" > "$role" &&
+  {
+    cat "$skill/assets/architect.md" &&
+    printf '\n\n' &&
+    cat "$skill/assets/delegation.md" &&
+    printf '\n\n' &&
+    cat "$skill/assets/clients/claude-code.md"
+  } > "$role" &&
   claude --system-prompt-file "$role" --name=Architect
 ```
 
