@@ -14,19 +14,33 @@ LAUNCH = Path(__file__).resolve().parents[1] / "skills/agent-role-launch"
 
 
 def test_shared_handoff_contract():
+    """Check the published safeguards, not a model's compliance with them."""
     instructions = (LAUNCH / "SKILL.md").read_text()
-    interface = yaml.safe_load((LAUNCH / "agents/openai.yaml").read_text())["interface"]
-    assert "$agent-role-launch" in interface["default_prompt"]
     assert "Open empty by default" in instructions
     assert "explicitly asks" in instructions
     assert "Do not resend or relaunch" in instructions
-    assert "(references/clients.md)" in instructions
-    assert "(references/codex.md)" in instructions
     codex = (LAUNCH / "references/codex.md").read_text()
     assert "`send_message_to_thread` once" in codex
     assert "that launch's" in codex
     assert "manual handoff" in codex
     assert "another client or Cloud" in codex
+
+
+def test_default_prompt_targets_published_skill():
+    _, header, _ = (LAUNCH / "SKILL.md").read_text().split("---\n", 2)
+    name = yaml.safe_load(header)["name"]
+    assert name == LAUNCH.name
+    interface = yaml.safe_load((LAUNCH / "agents/openai.yaml").read_text())["interface"]
+    assert re.findall(r"\$([a-z0-9-]+)", interface["default_prompt"]) == [name]
+
+
+def test_launch_procedures_are_reachable():
+    instructions = (LAUNCH / "SKILL.md").read_text()
+    links = re.findall(r"\]\((references/[^)#]+)(?:#[^)]*)?\)", instructions)
+    guides = {LAUNCH / link for link in links}
+    assert {LAUNCH / "references" / name for name in ("clients.md", "codex.md")} <= guides
+    for guide in guides:
+        assert guide.read_text().strip()
 
 
 @pytest.mark.parametrize("task", ["", "Check user's cache\n$(touch UNWANTED) * $HOME"])

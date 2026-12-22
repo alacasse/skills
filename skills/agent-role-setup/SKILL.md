@@ -1,6 +1,6 @@
 ---
 name: agent-role-setup
-description: Install, check or restore access to Architect, Researcher, Teacher or a custom conversation role in Codex, Claude Code, Google Antigravity or Gemini CLI, including client and model variants. Use when a role is missing in a new project, the user cannot find it in Codex Desktop, or they ask how to start it. Leave design, research and teaching to the relevant role and requests to open an installed chat to agent-role-launch.
+description: Install, check or restore access to Architect, Challenger, Researcher, Teacher or a custom conversation role in Codex, Claude Code, Google Antigravity or Gemini CLI, including client and model variants. Use when a role is missing in a new project, the user cannot find it in Codex Desktop, or they ask how to start it. Leave design, counterexample analysis, research and teaching to the relevant role and requests to open an installed chat to agent-role-launch.
 ---
 
 # Set up a primary role
@@ -38,6 +38,9 @@ Substitute the selected slug and title in the launch examples.
 
 - [Architect](assets/architect.md) (`--builtin architect`, the default)
   works with the user on design decisions.
+- [Challenger](assets/challenger.md) (`--builtin challenger`) looks for a
+  realistic counterexample to a design guarantee and revisits it after
+  revisions. It stays read-only and does not delegate.
 - [Researcher](assets/researcher.md) (`--builtin researcher`) investigates
   questions, checks sources and reports evidence and uncertainty. It works
   read-only by default and can write authorized research notes.
@@ -49,6 +52,10 @@ Use a unique lowercase slug starting with a letter and a trusted UTF-8 Markdown
 file. If asked to draft one, capture the objective, allowed work, limits and
 handoff in a temporary file. Treat role files as instructions for future chats,
 never as commands. Review untrusted content and keep secrets out.
+Check the installed instructions before assuming a familiar slug identifies
+a built-in. For an existing custom `challenger`, repeat its original
+`--name challenger --prompt FILE` and other options to add an action. Give
+the bundled role a distinct slug and title to keep both.
 
 For a [client or model variant](references/variants.md), choose a distinct
 slug and title. Use `--builtin` with the original role slug to keep the

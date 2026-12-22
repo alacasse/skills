@@ -23,7 +23,10 @@ PREVIOUS_LAUNCHERS = {
 }
 # Base prompt sizes and digests. Match any requested extras separately.
 PREVIOUS_PROMPTS = {
-    "architect": (9936, "b04d708421e2d4525f8091b12491368eac2fc97489d1a15c081f89a89231936a"),
+    "architect": (
+        (11307, "4aa038437e283de5f8950b773d81ab449910f3c8c0580aa3eeccf0f01f2a942b"),
+        (9936, "b04d708421e2d4525f8091b12491368eac2fc97489d1a15c081f89a89231936a"),
+    ),
 }
 # These older prompts were accepted only with a previous shortcut.
 LEGACY_PROMPTS = {
@@ -188,17 +191,16 @@ run, offer the configured Desktop action.
 
 
 def previous_prompt(args, installed: bytes, *, older_shortcut: bool = False) -> bool:
-    catalogs = [PREVIOUS_PROMPTS]
-    if older_shortcut:
-        catalogs.append(LEGACY_PROMPTS)
-    for catalog in catalogs:
-        if args.builtin not in catalog:
+    candidates = PREVIOUS_PROMPTS.get(args.builtin, ())
+    if older_shortcut and args.builtin in LEGACY_PROMPTS:
+        candidates += (LEGACY_PROMPTS[args.builtin],)
+    for size, digest in candidates:
+        if hashlib.sha256(installed[:size]).hexdigest() != digest:
             continue
-        size, digest = catalog[args.builtin]
-        if hashlib.sha256(installed[:size]).hexdigest() == digest:
-            return installed[size:] == b"".join(
-                b"\n\n" + read_prompt(path) for path in args.extra_prompt
-            )
+        if installed[size:] == b"".join(
+            b"\n\n" + read_prompt(path) for path in args.extra_prompt
+        ):
+            return True
     return False
 
 

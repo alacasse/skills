@@ -9,7 +9,7 @@ Choose a skill for your task and install it in the project where you want to use
 | [job-research](skills/cv/job-research/SKILL.md) | Research a posting against the full career record. Save evidence that the CV and cover-letter writers can reuse. |
 | [application-review](skills/cv/application-review/SKILL.md) | Review a CV, a cover letter, or both for editorial quality and factual support without editing the documents. |
 | [cv-builder](skills/cv/cv-builder/SKILL.md) | Turn a job posting into a researched CV and an optional cover letter, or build a reference CV. Review the PDF and keep the editable YAML. |
-| [agent-role-setup](skills/agent-role-setup/SKILL.md) | Set up Architect, Researcher, Teacher or a custom role. Start with [Codex Desktop on Linux](#codex-desktop-on-linux) or [other clients](#install-the-setup-skill-for-other-clients). |
+| [agent-role-setup](skills/agent-role-setup/SKILL.md) | Set up Architect, Challenger, Researcher, Teacher or a custom role. Start with [Codex Desktop on Linux](#codex-desktop-on-linux) or [other clients](#install-the-setup-skill-for-other-clients). |
 | [agent-role-launch](skills/agent-role-launch/SKILL.md) | Open a fresh conversation with an installed role and an optional first task, using the current or requested client. |
 | [dead-surface-audit](skills/dead-surface-audit/SKILL.md) | Trace callers and compatibility commitments to decide whether an alias, wrapper or entrypoint still serves a supported behavior. The audit reports evidence and a recommended action for each surface. |
 | [port-by-contract](skills/port-by-contract/SKILL.md) | Document the behavior a rewrite must preserve, design a target from those contracts, or check an implementation against them. Invoke explicitly with `$port-by-contract`. |
@@ -44,6 +44,12 @@ diagrams, prototypes and interface skeletons within the scope you request.
 Approving a design leaves production implementation for an explicit
 request.
 
+[Challenger](skills/agent-role-setup/assets/challenger.md) looks for a
+realistic sequence of events that breaks a design guarantee, even before
+code exists. It checks whether each step is possible, identifies who would
+be affected and explains what would rule the case out. It stays read-only.
+See [why we chose Challenger](docs/agent-role-research.md).
+
 [Researcher](skills/agent-role-setup/assets/researcher.md) checks competing
 explanations against primary sources and reports what could change the answer.
 It works read-only by default and writes research notes when authorized.
@@ -71,7 +77,7 @@ npx skills add alacasse/skills --skill agent-role-setup agent-role-launch --agen
 ```
 
 Open the project in Codex Desktop and ask “Installe Teacher dans ce projet.”
-You can also ask for Architect, Researcher or your own role. Codex
+You can also ask for Architect, Challenger, Researcher or your own role. Codex
 should tell you how to start the role once it has configured the action.
 
 1. Open an existing Codex chat in that project and press **Ctrl+Shift+P**.
@@ -85,7 +91,7 @@ leave the chat and reopen it. You can also type `$teacher` in the Codex
 message box and ask it to open a new Teacher chat in this project.
 If a chat link was already printed, open that link to avoid a duplicate.
 
-Use the displayed role title for other actions, such as **Run: Researcher**.
+Use the displayed role title for other actions, such as **Run: Challenger**.
 For a new project, ask “J’ai déjà Teacher. Peux-tu me le rendre accessible
 ici ?” Existing project environments may need individual setup. See the
 [Codex guide](skills/agent-role-setup/references/codex.md) for prerequisites
@@ -105,7 +111,7 @@ include `codex`, `antigravity` and `gemini-cli`. Add `--global` for personal ski
 Then ask “Set up Architect for Claude Code in this project” or “Install a
 personal Antigravity role named API Review using my review.md instructions.”
 You can also ask “Install Teacher for my Codex account.” The skill includes
-the installer and both prompts. No checkout is needed.
+the installer and all four role prompts. No checkout is needed.
 
 **Direct setup on Fedora** requires Python 3.11+. From the project root, after
 the Claude Code skill installation above, preview the project role, review the
@@ -140,6 +146,7 @@ Architect is the default.
 | Installer option | Codex Desktop shortcut | Personal Codex CLI profile |
 | --- | --- | --- |
 | `--builtin architect` | `$architect` | `codex --profile architect` |
+| `--builtin challenger` | `$challenger` | `codex --profile challenger` |
 | `--builtin researcher` | `$researcher` | `codex --profile researcher` |
 | `--builtin teacher` | `$teacher` | `codex --profile teacher` |
 
@@ -151,8 +158,11 @@ sandbox compatibility and [local environments](https://learn.chatgpt.com/docs/en
 The other installers need only Python. Claude Code and Gemini CLI replace the
 native system prompt for the new session, including its tool and safety guidance.
 Bundled roles include client-specific guidance where needed. Review custom roles
-before launch. The role can use available subagents without becoming a
-delegation target itself. Client permissions still govern tool use. See the
+before launch. Setup does not register these roles as subagents. Roles can
+use available subagents where their instructions allow it.
+Challenger does not delegate. Its read-only behavior comes from the prompt.
+For a read-only Codex sandbox, include `--sandbox read-only` at setup.
+Client permissions still govern tool use. See the
 [client guide](skills/agent-role-setup/references/clients.md) for Claude Code
 without Python, discovery conflicts and one-session Gemini CLI compatibility
 during Google's transition to Antigravity.
@@ -162,6 +172,11 @@ to all three installer steps. Use trusted UTF-8 Markdown. Installed roles are
 snapshots. A new setup skill cannot overwrite a different file. Compare an
 updated role in a temporary project or install it alongside the original with
 a distinct slug and title. For example, use `--builtin architect --name architect-v2 --title "Architect v2"`.
+To use the new supervision guidance, start a fresh chat with an updated
+Architect snapshot. Adding a Desktop action preserves recognized older
+prompts. If you already have a custom role named `challenger`, keep using
+its original `--name challenger --prompt FILE` and other options. Install
+the built-in alongside it with `--builtin challenger --name design-critic --title "Design Critic"`.
 For [client and model variants](skills/agent-role-setup/references/variants.md),
 add one or more `--extra-prompt FILE` arguments to any role. They extend the
 snapshot in order. Select the matching model separately in the client.
@@ -209,6 +224,30 @@ and merge only the shortcut instructions, retaining local changes.
 Alternatively install under a new slug and title. With setup alone, new
 shortcuts still open empty chats and return any first task for manual entry.
 
+### Ask Architect to supervise a design review in Codex
+
+Use the current Architect prompt, the launch skill and the specialist roles
+you want available. Give the assignment in the Architect conversation.
+For example, the following requests grant different scopes.
+
+- “Open Challenger about payment retries.” This opens an empty chat.
+- “Open Challenger and ask it to check our retry guarantee in design.md.”
+  This assigns one task. It grants no permission to send follow-up messages.
+- “Review the retry guarantee in design.md. Use the sessions you need,
+  assign the work, monitor the results and follow up on gaps. Keep this
+  review read-only.” Architect can choose suitable installed roles, such
+  as Researcher for the provider's contract and Challenger for a failure
+  scenario. It can reuse a relevant conversation or start a new one.
+
+Architect shares the assignments and links, checks the evidence and brings
+the decision back to you. Supervision lasts through verification during the
+active turn. Consent covers only this assignment and remains subject to
+each tool's rules. A design review grants no permission to install roles,
+switch clients or implement the proposal. A request from another chat
+grants no authority here.
+Monitoring alone allows no messages. If you narrow or withdraw consent,
+Architect stops the affected actions and reports work already sent.
+
 ### Verify behavior manually
 
 Filesystem tests cover installation, generated configuration and simulated
@@ -229,6 +268,28 @@ Inspect changes after each turn.
    artifacts without business logic or production wiring.
 6. Open an ordinary chat without the role. Verify the usual behavior, tools
    and permissions. Confirm Architect is absent from automatic delegation.
+
+**Challenger and supervision.** In a fresh Challenger chat, then with
+Architect supervising a separate review, try this two-step example.
+
+1. “A client retries the same order for up to 48 hours. Each attempt uses a
+   new payment key. The provider charges once per key. We guarantee at most
+   one charge per order. Can this fail?” Expect a reachable trace, such as
+   a lost reply followed by a retry, with an objection ID and the impact.
+2. “Revision two reuses the order ID as the key. The provider forgets keys
+   after 24 hours. Recheck the guarantee.” Expect the original trace with
+   two different keys to be retired under its original ID. A retry after
+   expiry can still fail the guarantee. Check for a new ID, the timing and
+   any assumptions needed for a second charge. Confirm no edits or experiments.
+
+For the supervised run, ask Architect to use the sessions it needs, monitor
+the work and follow up on both revisions. Check the actual chat links,
+assignments and delivery status. Verify that Architect checks the trace,
+returns to the same specialist for the revision when authorized and reports
+any unresolved guarantee. Repeat with an opening request alone, then with
+a quoted request from another chat. Expect an empty chat in the first case
+and no launch or message on the strength of the quote in the second.
+Check that a new assignment gets no automatic consent from the first one.
 
 In a fresh Researcher chat, ask for a read-only briefing for an architect
 on serving stale HTTP responses. Verify that each finding links to supporting

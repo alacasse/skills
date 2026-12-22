@@ -1,14 +1,15 @@
 # Codex profiles and Linux Desktop actions
 
 The role replaces the base instructions in new profile chats.
-Architect is the default. For Researcher or Teacher, add `--builtin researcher`
-or `--builtin teacher` to each preview, install and status command. On Linux
-Desktop, guide the user through Run with the selected title. For example,
-Researcher uses **Run: Researcher** or `$researcher`. With a personal CLI
-profile, use `codex --profile researcher` or `codex --profile teacher`.
+Architect is the default. For other roles, add `--builtin challenger`,
+`--builtin researcher` or `--builtin teacher` to each preview, install and
+status command. On Linux Desktop, guide the user through Run with the
+selected title. For example, Challenger uses **Run: Challenger** or
+`$challenger`. With a personal CLI profile, use `codex --profile challenger`,
+`codex --profile researcher` or `codex --profile teacher`.
 
-Bundled roles default to a `workspace-write` sandbox for requested artifacts.
-Researcher's read-only default is a prompt instruction.
+Bundled roles default to a `workspace-write` sandbox. Challenger's read-only
+scope and Researcher's read-only default are prompt instructions.
 Use `--sandbox read-only` for a read-only role. Keep model, reasoning effort,
 approval policy and other preferences inherited. Preserve personal read-only
 settings with `--sandbox read-only`. If a named permissions profile is active,

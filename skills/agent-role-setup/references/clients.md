@@ -4,11 +4,13 @@ Use Python 3.11+ for installation. No client or Git installation is needed
 to create the files. The following POSIX shell examples assume the
 current directory is the project root. Set `skill` to the installed setup
 skill directory. Other targets here are `antigravity` and `gemini-cli`.
-For Researcher or Teacher, add `--builtin researcher` or `--builtin teacher`
-to all three installer commands. Replace `architect` and `Architect` in the
-launch examples with the chosen slug and title, including in the manual
-Claude Code command. For example, Researcher uses `researcher.md` and
-`--name=Researcher` in Claude Code and `agy --agent researcher` in Antigravity.
+For a different role, add `--builtin challenger`, `--builtin researcher` or
+`--builtin teacher` to all three installer commands. Replace `architect` and
+`Architect` in the launch examples with the chosen slug and title, including
+in the manual Claude Code command. For example, Challenger uses `challenger.md` and
+`--name=Challenger` in Claude Code and `agy --agent challenger` in Antigravity.
+Respect each role's limits when using client tools. Challenger stays
+read-only and does not delegate, even when the client supports subagents.
 
 ```sh
 target=claude-code

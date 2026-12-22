@@ -53,7 +53,7 @@ def test_add_action_reuses_only_unmodified_previous_launcher(tmp_path, monkeypat
 def test_previous_prompt_requires_matching_builtin_and_exact_extras(tmp_path, monkeypatch):
     base = b"Previous bundled prompt.\n"
     monkeypatch.setitem(
-        codex.PREVIOUS_PROMPTS, "teacher", (len(base), hashlib.sha256(base).hexdigest())
+        codex.PREVIOUS_PROMPTS, "teacher", ((len(base), hashlib.sha256(base).hexdigest()),)
     )
     extra = tmp_path / "extra.md"
     extra.write_bytes(b"User variant.\n")

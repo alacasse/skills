@@ -9,7 +9,8 @@ assumed by default.
 
 ## Build a snapshot
 
-1. Choose `--builtin architect`, `--builtin researcher` or `--builtin teacher`.
+1. Choose `--builtin architect`, `--builtin challenger`, `--builtin researcher`
+   or `--builtin teacher`.
    Each supplies a default name. Override the name for variants. Claude Code,
    Antigravity and Gemini CLI also get their own tool guidance from
    `assets/clients/<target>.md`. Codex uses the shared definition directly.

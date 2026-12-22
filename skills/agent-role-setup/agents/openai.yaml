@@ -1,4 +1,4 @@
 interface:
   display_name: "Agent Role Setup"
-  short_description: "Set up Architect, Researcher, Teacher or a custom chat role"
+  short_description: "Add Architect, Challenger, Researcher, Teacher or custom roles"
   default_prompt: "Use $agent-role-setup to install Architect for Codex in this project."

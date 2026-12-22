@@ -205,7 +205,7 @@ def test_rejects_unsafe_destination(client_install, target, unsafe):
 
 
 @pytest.mark.parametrize("target", ["claude-code", "antigravity", "gemini-cli"])
-@pytest.mark.parametrize("slug", ["teacher", "researcher"])
+@pytest.mark.parametrize("slug", ["teacher", "researcher", "challenger"])
 def test_builtin_uses_its_own_name_and_client_guidance(client_install, target, slug):
     run, home, project = client_install
     args = options("project", project)
@@ -236,22 +236,23 @@ def test_builtin_uses_its_own_name_and_client_guidance(client_install, target, s
 
 
 @pytest.mark.parametrize("target", ["claude-code", "antigravity", "gemini-cli"])
-def test_bundled_roles_with_ordered_extras_coexist(client_install, target):
+@pytest.mark.parametrize("slug", ["architect", "challenger"])
+def test_bundled_roles_with_ordered_extras_coexist(client_install, target, slug):
     run, home, project = client_install
     shared = project.parent / "shared.md"
     shared.write_bytes(b"Shared instructions\r\n")
     for flavor in ("model-a", "model-b"):
         extra = project.parent / f"{flavor}.md"
         extra.write_bytes(f"Guidance for {flavor}.\n".encode())
-        name = f"architect-{flavor}"
+        name = f"{slug}-{flavor}"
         args = [
             *options("project", project),
             "--builtin",
-            "architect",
+            slug,
             "--name",
             name,
             "--title",
-            "Architect",
+            slug.title(),
             "--extra-prompt",
             shared,
             "--extra-prompt",
@@ -261,7 +262,7 @@ def test_bundled_roles_with_ordered_extras_coexist(client_install, target):
         dest = destination(target, "project", home, project, name)
         expected = b"\n\n".join(
             [
-                (SKILL / "assets/architect.md").read_bytes(),
+                (SKILL / f"assets/{slug}.md").read_bytes(),
                 (SKILL / f"assets/clients/{target}.md").read_bytes(),
                 shared.read_bytes(),
                 extra.read_bytes(),
@@ -285,7 +286,7 @@ def test_bundled_roles_with_ordered_extras_coexist(client_install, target):
                 "claude",
                 "--system-prompt-file",
                 str(dest.absolute()),
-                "--name=Architect",
+                f"--name={slug.title()}",
             ]
         extra.write_text("Revised guidance")
         run(target, *args, "--status", expected=1)
@@ -294,25 +295,23 @@ def test_bundled_roles_with_ordered_extras_coexist(client_install, target):
 
 
 @pytest.mark.parametrize("target", ["claude-code", "antigravity", "gemini-cli"])
-def test_custom_prompt_has_only_explicit_extras(client_install, target):
+@pytest.mark.parametrize("slug", ["custom", "challenger"])
+def test_custom_prompt_has_only_explicit_extras(client_install, target, slug):
     run, home, project = client_install
     prompt = project.parent / "custom.md"
     prompt.write_bytes(b"Custom\r\n")
     (prompt.parent / f"{target}.md").write_bytes(b"Must not be included")
     extra = project.parent / "extra.md"
     extra.write_bytes(b"Explicit\r\n")
-    run(
-        target,
-        *options("project", project),
-        "--name",
-        "custom",
-        "--prompt",
-        prompt,
-        "--extra-prompt",
-        extra,
-        "--apply",
-    )
-    data = destination(target, "project", home, project, "custom").read_bytes()
+    args = options("project", project)
+    custom = ("--name", slug, "--prompt", prompt, "--extra-prompt", extra)
+    run(target, *args, *custom, "--apply")
+    dest = destination(target, "project", home, project, slug)
+    data = dest.read_bytes()
+    if slug == "challenger":
+        run(target, *args, "--builtin", slug, "--apply", expected=1)
+        assert dest.read_bytes() == data
+        run(target, *args, *custom, "--status")
     assert (data if target != "antigravity" else data.split(b"---\n", 2)[2]) == (
         b"\n\n".join([prompt.read_bytes(), extra.read_bytes()])
     )

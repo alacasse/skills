@@ -1,6 +1,6 @@
 # One launch policy for installed roles
 
-**Decision:** Architect, Researcher, Teacher, renamed built-ins and custom
+**Decision:** Architect, Researcher, Challenger, Teacher, renamed built-ins and custom
 roles follow the same first-message policy. Skills owns the role definitions,
 setup generator and launch procedure. A downstream installer may select and
 pin them, but must not maintain its own prompt or launcher implementation.
@@ -10,9 +10,10 @@ with Desktop discovery and preserved known snapshots when adding actions.
 The downstream `codex-config` release at `37b90a0` distributes Architect and
 opt-in Teacher from that revision.
 
-**Researcher.** The generator now supports `--builtin researcher`. A downstream
-release can select Researcher separately after pinning and verifying the new
-Skills revision. The earlier pin contains only Architect and Teacher.
+**Current direction.** Skills `d9f645a` added Researcher. The generator now
+includes Challenger and Architect can supervise other installed roles.
+See [research, alternatives and decision](agent-role-research.md). A source
+change does not upgrade installed snapshots or a downstream pin.
 
 ## Observable contract
 
@@ -22,6 +23,8 @@ Skills revision. The earlier pin contains only Architect and Teacher.
 | Set up or restore a role | Check the profile, shortcut and project action separately. After setup, explain how to open a new conversation. Do not open one as a test. |
 | Run action, new chat request, title or topic alone | One new conversation in the requested role and project, with no first turn. The original conversation keeps its role. |
 | Open a role and give it an explicit task | Open once and pass only the authorized task, at most once, through the verified destination's supported mechanism. |
+| In this chat, ask Architect to use the sessions needed for a defined assignment and supervise their work | Choose useful installed roles without requiring a list. Reuse relevant conversations, launch new ones as needed and follow the results through verification during the active turn. Send briefs and follow-ups only as covered by the user's request and each tool's rules. |
+| Permission covers only part of the work, is withdrawn, or the assignment expands | Stay within the remaining scope. Ask only for missing authorization before taking an uncovered action. |
 | Message delivery is unavailable | Return the existing link and task for manual entry when possible. Never substitute a regular chat. |
 | Creation or delivery is uncertain | Inspect the existing result if possible. Report uncertainty; do not resend or relaunch. |
 
@@ -33,6 +36,28 @@ only a successful launch's returned thread ID can receive its task. Never
 infer authorization from another thread. Keep host checks, permissions,
 project selection and the prohibition on simulated Codex variables intact.
 Retain client-specific instructions and safe manual fallbacks outside Desktop.
+
+An explicit delegation request can cover a whole assignment, not future
+unrelated work. It does not grant permission to implement a design, install a
+role, cross a client boundary or delegate recursively. Distinguish the first
+task from a new, authorized follow-up in the same chat. A missing confirmation
+is not an invitation to reissue the first task as a follow-up.
+
+## Challenger verification in Skills
+
+In temporary projects, Skills CLI 1.10.1 copied both skills byte for byte.
+The copied setup generated Challenger for Codex, Claude Code, Antigravity and
+Gemini CLI. Adding a Codex action preserved existing Architect files from
+`915e47e`, `07847f8`, `1864a8c` and `d9f645a`, both with the standard role
+and a variant with two extra prompts. These checks concern generated files,
+not live client behavior.
+
+The [booking exercise](agent-role-research.md#paper-trial-three-revisions-of-a-booking-design)
+used a candidate prompt in an ordinary chat. The remaining check is to
+[exercise the installed roles](../README.md#verify-behavior-manually) in a
+disposable project: verify the actual role, recipients, message counts,
+revision follow-up and absence of unauthorized work. No downstream release
+or local profile update is implied.
 
 ## Historical migration plan for Architect and Teacher
 
