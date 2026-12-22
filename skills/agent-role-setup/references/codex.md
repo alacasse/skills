@@ -77,8 +77,9 @@ name the affected projects and what still needs attention.
 - If the action is configured but still missing, give the user a way to
   start the role immediately. With the launch skill installed, ask Codex
   in that project to “Open a new Teacher chat with `$teacher`”. Alternatively,
-  run the verified launch command printed by the installer from the project
-  root in Desktop's terminal. Omit `--check` only for a requested launch.
+  the user can run the verified launch command printed by the installer from
+  the project root in Desktop's terminal. Omit `--check` only for a requested
+  launch.
   Reuse any printed chat link. A successful direct launch verifies the
   launcher independently of the menu. Avoid reinstalling a matching role
   solely because search omitted the action.
@@ -130,10 +131,23 @@ name the affected projects and what still needs attention.
    before applying. New personal/custom environment files receive a local Git
    exclusion where needed. Project files are left visible for review. Nothing
    is staged. Repeating identical inputs reuses matching files.
-5. For Desktop verification in Codex, from an intended registered project root,
-   run the printed launch command
-   with **`--check` appended** to validate project assignment and configuration
-   without creating a thread. Report installed paths, conflicts, skipped roots,
+5. For verification in local Linux Codex Desktop, first read the Linux
+   Desktop procedure through **Launcher permissions** in the installed
+   `agent-role-launch` skill's `references/codex.md`. Use the generated
+   shortcut's `CODEX_THREAD_ID`-guarded command from the exact project root
+   with **`--check` appended**. This verifies the project and configuration
+   without creating a thread.
+
+   If that section is missing, verify the destination, command, resolved
+   paths, launcher and engine against trusted sources. Stop on any doubt.
+   Only if the sandbox blocks Codex home writes and approvals are allowed,
+   set `sandbox_permissions="require_escalated"` on the first `--check` tool
+   call with a `justification` for that specific role and project check.
+   Omit `prefix_rule` to keep approval specific to this call.
+   If required approval is forbidden, unavailable or denied, stop. Offer
+   the verified manual check only where permitted. Never launch as a test.
+
+   Report installed paths, conflicts, skipped roots,
    unverified prerequisites and the exact launch choices. A successful check
    does not test UI opening or the first resumed turn. For zero matches, have
    the user open that exact folder as a local project in Desktop and recheck.

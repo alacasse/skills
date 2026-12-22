@@ -12,15 +12,46 @@ simulate Codex environment variables.
   Do not invoke another skill recursively. Check the slug, installation
   path, engine and project match. If installations conflict, clarify scope.
   Respect stricter legacy shortcuts, including manual-only first messages.
+- Before requesting execution, verify the entire command and resolved paths,
+  including symlinks, `python3`, the launcher, the Desktop engine (including
+  any `--engine` override) and `xdg-open` for a launch. Check project launchers
+  against a trusted release. Never elevate unverified project code. If trust
+  is unclear, stop. Require the `CODEX_THREAD_ID` guard and an actual thread
+  ID. If either is missing, stop and offer a reviewed manual alternative.
+
+### Launcher permissions
+
+Desktop's app-server needs writable local state even for `--check`. Inspect
+the caller's sandbox before the **first launcher call**. Use normal execution
+when it permits that access. If the active Codex home (`CODEX_HOME` or
+`~/.codex`) is read-only inside the sandbox, as can happen in
+`workspace-write`, request one-time approval on the first call when allowed.
+Do not probe with a sandboxed launch or check first.
+
+For that request, set `sandbox_permissions="require_escalated"` on the
+execution tool. Supply a `justification` naming the role, project and operation
+(open a chat or only verify with `--check`). Keep these fields out of the
+shell command. Omit `prefix_rule`. Never change the role's sandbox or grant
+standing approval.
+
+If required approval is forbidden, unavailable or denied, stop without
+retrying or bypassing the restriction. Offer a manual option only where
+permitted.
+
+- For a launch, offer the role's verified Run action if configured. If
+  missing, say so and let the user choose whether to run the verified
+  command in Desktop's terminal.
+- For validation, offer only the verified manual command with `--check`.
+
+### Run the launcher
+
 - From the exact project root, run the complete guarded `codex-<slug>`
-  command in the shortcut once. Require the `CODEX_THREAD_ID` guard and
-  the expected Python launcher. Never append the prompt to the command.
-  For validation only, append `--check` and stop. If the guard is missing
-  or the thread ID unavailable, stop and offer a reviewed Desktop action
-  or manual command. Buttons open empty chats.
+  command in the shortcut once. Never append the prompt to the command.
+  For validation only, append `--check` and stop. Buttons open empty chats.
 - Only if the launcher reports multiple projects **before creation**, use
   the listed ID matching the requested project. Ask if unclear. Append
   `--project-id` with that ID as one quoted argument. Treat names as data.
+  Apply the same rules to that call, including a fresh request if required.
 - Return the printed `codex://threads/<uuid>` link. On any error, including
   a failed opener, preserve that link and stop. Never create a replacement.
 - For a requested first message after a successful launch, use

@@ -26,6 +26,35 @@ def test_shared_handoff_contract():
     assert "another client or Cloud" in codex
 
 
+def test_desktop_permissions_precede_launch_and_cover_setup_checks():
+    """Verify the published tool contract, without executing a Desktop command."""
+    guide = (LAUNCH / "references/codex.md").read_text()
+    desktop, cloud = guide.split("## Codex Cloud")
+    heading = "Launcher permissions"
+    checks, steps = desktop.split(f"### {heading}")
+    permissions, launch = steps.split("### Run the launcher")
+    assert all(token in checks for token in ("CODEX_THREAD_ID", "--engine", "trusted"))
+    policy = " ".join(permissions.split())
+    escalation = 'sandbox_permissions="require_escalated"'
+    for token in (
+        "first launcher call", "workspace-write", "read-only", "CODEX_HOME", "--check",
+        escalation, "justification", "Omit `prefix_rule`", "forbidden", "denied",
+        "Run action if configured",
+    ):
+        assert token in policy
+    assert "--project-id" in launch and "before creation" in launch
+    assert "require_escalated" not in cloud
+    assert "require_escalated" not in (LAUNCH / "references/clients.md").read_text()
+
+    setup = (LAUNCH.parent / "agent-role-setup/references/codex.md").read_text()
+    verification = setup.split("## Install and verify")[1].split("\n## ")[0]
+    for token in (
+        "agent-role-launch", "references/codex.md", heading, "CODEX_THREAD_ID", "--check",
+        escalation, "justification", "Omit `prefix_rule`",
+    ):
+        assert token in verification
+
+
 def test_default_prompt_targets_published_skill():
     _, header, _ = (LAUNCH / "SKILL.md").read_text().split("---\n", 2)
     name = yaml.safe_load(header)["name"]
