@@ -1,0 +1,26 @@
+---
+name: "teacher"
+description: "Linux Codex Desktop shortcut for a new Teacher chat. Use when the user requests a fresh teacher conversation here."
+---
+
+# Launch Teacher
+
+Use this command only in verified local Linux Codex Desktop. Elsewhere or
+if unsure, never run it, even for a check. Use agent-role-launch to resolve
+the destination instead.
+Never set or simulate Codex environment variables.
+
+Read the installed `agent-role-launch` skill and follow it for role `teacher`
+with the original request. Supply the block below to that procedure. Do
+not call this shortcut again or run a separate launch. Use the exact project root.
+Use the project the user wants to open.
+
+```sh
+test -n "${CODEX_THREAD_ID:-}" && python3 -I "${CODEX_HOME:-$HOME/.codex}/bin/codex-teacher" --title=Teacher
+```
+
+If agent-role-launch is unavailable, support only a fresh empty chat.
+Confirm the project and run the guarded command once. For validation only,
+append --check and stop. Return the printed link and any requested prompt
+for manual entry. Never retry after possible creation. If the guard cannot
+run, offer the configured Desktop action.

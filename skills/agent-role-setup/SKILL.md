@@ -1,6 +1,6 @@
 ---
 name: agent-role-setup
-description: Set up Architect, Teacher or a custom primary conversation role for Codex, Claude Code, Google Antigravity or Gemini CLI, including client and model variants. Preview, install or check a project or personal role. Use for setup requests, not for teaching, design discussions or starting a chat.
+description: Install, check or restore access to Teacher, Architect or a custom conversation role in Codex, Claude Code, Google Antigravity or Gemini CLI, including client and model variants. Use when a role is missing in a new project, the user cannot find it in Codex Desktop, or they ask how to start it. Leave teaching, design work and explicit requests to open an installed chat to the relevant role or agent-role-launch.
 ---
 
 # Set up a primary role
@@ -11,14 +11,21 @@ as an installation test. The role controls behavior within existing permissions.
 
 ## Choose the client, scope and role
 
-Use the requested client and scope. Ask if either is unclear. The Skills CLI
-`--agent` selects where this setup skill is discovered. It says nothing about
-the role installer's `--target`. Never infer the target from PATH. Read the
-matching reference before installing.
+Use the user's language. Accept requests like “Install Teacher” or “I used
+Architect yesterday and can't find it here.” Identify the intended client
+from the request and session context. Ask only about unresolved choices.
+Explain the role in one sentence and offer scope choices in terms of where
+the user wants to use it. Never require them to name a menu or installer flag.
+For a how-to question, explain the steps without installing or opening a chat.
+
+The Skills CLI `--agent` selects where this setup skill is discovered.
+The role installer's `--target` selects the client to configure. Never infer
+the target from PATH. Read the matching reference before advising or installing.
 
 - [Codex](references/codex.md) — `--target codex` (also the legacy default).
-  Includes Linux Desktop actions, personal CLI profiles and custom paths.
-  Use its scope arguments and compatibility checks.
+  For Linux Desktop, include the Run action in the requested projects and
+  give the keyboard walkthrough below the scope table in the guide. Check
+  for an existing role before creating another copy.
 - [Claude Code, Antigravity and Gemini CLI](references/clients.md) —
   `--target claude-code`, `--target antigravity` or `--target gemini-cli`.
   Use `--scope project --project "$project"` for the exact project root or
@@ -58,11 +65,16 @@ without selecting the model. Report the intended pairing to the user.
    Stop for a preview-only request. When authorized, rerun the same arguments
    with `--apply`. Replace that flag with `--status` to compare the snapshot.
    A nonzero status indicates missing files, a conflict or another error.
-3. Report paths, conflicts, any unverified prerequisites and the printed launch
-   command for the user to run later. Only Codex has a Desktop `--check` step.
-   Never invoke a Codex Desktop shortcut from another client. Mention the
-   separate `agent-role-launch` skill for future launches with a first task.
-   Generated Desktop shortcuts without it support manual first messages.
+3. After installation or repair, tell the user where the role is available
+   and how to start it, even if they never asked. Use the actual title and
+   client. Explain that the client loads the role instructions at the start
+   of a new conversation and the current chat stays unchanged. Give the
+   Desktop shortcut and action, the App selection, or the exact CLI command
+   as appropriate. Keep technical details secondary. Report paths, conflicts,
+   skipped projects and unverified steps. Only Codex has a Desktop `--check`
+   step. Never invoke a Codex Desktop shortcut from another client.
+   Mention the separate `agent-role-launch` skill for future launches with a
+   first task. Without it, new Desktop shortcuts require manual entry.
 
 Identical files are reused. Updates to this skill leave installed roles intact.
 For differences, compare against a fresh install in an empty temporary project

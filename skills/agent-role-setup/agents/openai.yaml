@@ -1,4 +1,4 @@
 interface:
   display_name: "Agent Role Setup"
-  short_description: "Set up primary roles and client or model variants"
+  short_description: "Install a chat role or restore it in a new project"
   default_prompt: "Use $agent-role-setup to install Architect for Codex in this project."

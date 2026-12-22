@@ -28,8 +28,8 @@ def test_add_action_reuses_only_unmodified_previous_launcher(tmp_path, monkeypat
     launcher = home / "bin/codex-teacher"
     launcher.parent.mkdir(parents=True)
     previous = b"# previous generated launcher\n"
-    monkeypatch.setattr(
-        codex, "PRE_CATALOG_LAUNCHER_SHA256", hashlib.sha256(previous).hexdigest()
+    monkeypatch.setitem(
+        codex.PREVIOUS_LAUNCHERS, hashlib.sha256(previous).hexdigest(), "pre-catalog"
     )
     args = SimpleNamespace(
         scope="user", target="codex", builtin="teacher", name="teacher",
@@ -48,6 +48,23 @@ def test_add_action_reuses_only_unmodified_previous_launcher(tmp_path, monkeypat
     assert codex.install(args) == 0
     assert launcher.read_bytes() == previous
     assert "bin/codex-teacher" in (args.project / TARGET).read_text()
+
+
+def test_previous_prompt_requires_matching_builtin_and_exact_extras(tmp_path, monkeypatch):
+    base = b"Previous bundled prompt.\n"
+    monkeypatch.setitem(
+        codex.PREVIOUS_PROMPTS, "teacher", (len(base), hashlib.sha256(base).hexdigest())
+    )
+    extra = tmp_path / "extra.md"
+    extra.write_bytes(b"User variant.\n")
+    args = SimpleNamespace(builtin="teacher", extra_prompt=[extra])
+    installed = base + b"\n\n" + extra.read_bytes()
+    assert codex.previous_prompt(args, installed)
+    assert not codex.previous_prompt(args, base)
+    assert not codex.previous_prompt(args, installed + b"\n")
+    assert not codex.previous_prompt(args, installed.replace(b"Previous", b"Personal"))
+    args.builtin = "architect"
+    assert not codex.previous_prompt(args, installed)
 
 
 @pytest.fixture

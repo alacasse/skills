@@ -9,7 +9,7 @@ Choose a skill for your task and install it in the project where you want to use
 | [job-research](skills/cv/job-research/SKILL.md) | Research a posting against the full career record. Save evidence that the CV and cover-letter writers can reuse. |
 | [application-review](skills/cv/application-review/SKILL.md) | Review a CV, a cover letter, or both for editorial quality and factual support without editing the documents. |
 | [cv-builder](skills/cv/cv-builder/SKILL.md) | Turn a job posting into a researched CV and an optional cover letter, or build a reference CV. Review the PDF and keep the editable YAML. |
-| [agent-role-setup](skills/agent-role-setup/SKILL.md) | Set up Architect, Teacher or a custom primary role for Codex, Claude Code, Antigravity or Gemini CLI. |
+| [agent-role-setup](skills/agent-role-setup/SKILL.md) | Set up Architect, Teacher or a custom role. Start with [Codex Desktop on Linux](#codex-desktop-on-linux) or [other clients](#install-the-setup-skill-for-other-clients). |
 | [agent-role-launch](skills/agent-role-launch/SKILL.md) | Open a fresh conversation with an installed role and an optional first task, using the current or requested client. |
 | [dead-surface-audit](skills/dead-surface-audit/SKILL.md) | Trace callers and compatibility commitments to decide whether an alias, wrapper or entrypoint still serves a supported behavior. The audit reports evidence and a recommended action for each surface. |
 | [port-by-contract](skills/port-by-contract/SKILL.md) | Document the behavior a rewrite must preserve, design a target from those contracts, or check an implementation against them. Invoke explicitly with `$port-by-contract`. |
@@ -53,8 +53,40 @@ engineering terms and uses English for written interview practice.
 Each role guides a new conversation within existing permissions. Ordinary
 chats keep their defaults.
 
+### Codex Desktop on Linux
+
 Install the [setup skill](skills/agent-role-setup/SKILL.md) and
-[launch skill](skills/agent-role-launch/SKILL.md) in your project.
+[launch skill](skills/agent-role-launch/SKILL.md) once for all your projects.
+Choose the roles and projects in conversation.
+
+```sh
+npx skills add alacasse/skills --skill agent-role-setup agent-role-launch --agent codex --global
+```
+
+Open the project in Codex Desktop and ask “Installe Teacher dans ce projet.”
+You can also ask for Architect or provide your own role instructions. Codex
+should tell you how to start the role once it has configured the action.
+
+1. Open an existing Codex chat in that project and press **Ctrl+Shift+P**.
+2. Type **Teacher** in the search box and choose **Run: Teacher**.
+3. In the new chat, tell Teacher what you want to learn. Codex loads the
+   role instructions when it creates the conversation. Your original chat
+   stays as it was.
+
+If **Run: Teacher** is missing, check the selected local environment, then
+leave the chat and reopen it. You can also type `$teacher` in the Codex
+message box and ask it to open a new Teacher chat in this project.
+If a chat link was already printed, open that link to avoid a duplicate.
+
+Use the displayed role title for other actions, such as **Run: API Review**.
+For a new project, ask “J’ai déjà Teacher. Peux-tu me le rendre accessible
+ici ?” Existing project environments may need individual setup. See the
+[Codex guide](skills/agent-role-setup/references/codex.md) for prerequisites
+and scope options.
+
+### Install the setup skill for other clients
+
+Install the setup and launch skills in your project.
 Choose one host, for example Claude Code.
 
 ```sh
@@ -79,6 +111,8 @@ python3 -EsB "$skill/scripts/install.py" --target claude-code --scope project --
 python3 -EsB "$skill/scripts/install.py" --target claude-code --scope project --project "$PWD" --status
 claude --system-prompt-file "$PWD/.claude/roles/architect.md" --name=Architect
 ```
+
+### Client and installation options
 
 `--agent` chooses the setup skill's host. `--target` selects the client to
 configure. A single installed copy can serve all targets. For project installs
@@ -157,7 +191,8 @@ To update one, generate the role with the updated setup skill in a disposable
 project using the same slug, title and engine. Compare the generated
 `.agents/skills/<slug>/SKILL.md` with the installed shortcut. For personal
 or custom installations preserve the original scope, root and launcher path.
-Review and merge only the shortcut instructions, retaining local changes.
+For managed files, use the owning installer. For personal files, review
+and merge only the shortcut instructions, retaining local changes.
 Alternatively install under a new slug and title. With setup alone, new
 shortcuts still open empty chats and return any first task for manual entry.
 

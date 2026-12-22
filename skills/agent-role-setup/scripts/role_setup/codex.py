@@ -10,13 +10,25 @@ import shlex
 import tomllib
 from pathlib import Path
 
-from .files import checked, pending_files, role_prompt, write_new
+from .files import checked, pending_files, read_prompt, role_prompt, write_new
 from .launch import ENGINE, check_permissions
 from .project_actions import existing_environment, sync
 from .project_exclude import TARGET, inspect_git
 
 SHARED = Path("role-setup/environment.toml")
-PRE_CATALOG_LAUNCHER_SHA256 = "70b52234b3e04f41a5b40b300126a8e3ffb0ea33c93f82942225b3c2e1b3b338"
+# Immutable fingerprints of previously generated files, never installation sources.
+PREVIOUS_LAUNCHERS = {
+    "70b52234b3e04f41a5b40b300126a8e3ffb0ea33c93f82942225b3c2e1b3b338": "pre-catalog",
+    "e6855b988300a4268789021aab6299a8429de11f2f05605ccbe3f7e098da8885": "title required",
+}
+# Length of the old base prompt and its digest. Match any requested extras separately.
+PREVIOUS_PROMPTS = {
+    "teacher": (8726, "ac286a506a1b653fe5c50ef48bf330530fd4cff24f3ad59f7c6b288ad6ba7041"),
+    "architect": (7608, "cddf106f6e0c59166bf99cc22d1f4788c799bdffd1d4fbc33ba70f030bd86a81"),
+}
+# Everything after the guarded block, including the final newline.
+MANUAL_SHA256 = "18641832a4c98289aff19e75f4c24d134cafbe8304f3895eb2c75677d7f57622"
+HANDOFF_SHA256 = "c4bbd9e54d1d8fe94cddb3955e62dc87405e7a3db46368cac7281bd2fb074f33"
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
@@ -83,16 +95,61 @@ def role_files(args, base: Path, skills: Path) -> tuple[dict[Path, bytes], str]:
     if args.engine != ENGINE:
         command += " " + shlex.quote("--engine=" + args.engine)
     profile = f'model_instructions_file = "prompts/{slug}.md"\nsandbox_mode = "{args.sandbox}"\n'
-    description = (
-        f"Linux Codex Desktop shortcut for a new {args.title} chat. "
-        f"Use when the user requests a fresh {slug} conversation here."
-    )
     location = (
         "Use the project root three levels above this skill directory."
         if args.scope == "project"
         else "Use the project the user wants to open."
     )
-    skill = f"""---
+    skill_path = checked(skills / slug / "SKILL.md")
+    prompt_path = checked(base / "prompts" / f"{slug}.md")
+    skill = launch_skill(args, command, location)
+    if skill_path.exists():
+        installed = skill_path.read_bytes()
+        if installed != skill and previous_shortcut(args, command, location, installed):
+            print("preserve previous launch skill", skill_path)
+            skill = installed
+            if args.builtin in PREVIOUS_PROMPTS and prompt_path.exists():
+                previous = prompt_path.read_bytes()
+                if previous != prompt and previous_prompt(args, previous):
+                    print("preserve previous prompt", prompt_path)
+                    prompt = previous
+    return {
+        base / f"{slug}.config.toml": profile.encode(),
+        prompt_path: prompt,
+        launcher: Path(__file__).with_name("launch.py").read_bytes(),
+        skill_path: skill,
+    }, command
+
+
+def usage_help(title: str) -> str:
+    return f"""For usage questions, explain these steps without launching anything.
+In a project with the action configured, press **Ctrl+Shift+P**, type
+`{title}` in the search box and choose `Run: {title}`. Codex loads
+the role instructions when it opens a new conversation. Send the first
+message there. The current conversation stays unchanged.
+
+If the role is missing here, check the project's action separately from
+this launch skill. Use `$agent-role-setup` for setup or repair. If unavailable,
+explain how to install the setup skill for Codex with
+`npx skills add alacasse/skills --skill agent-role-setup --agent codex --global`.
+Only change an installation when requested.
+
+## When asked to open a new conversation
+
+"""
+
+
+def launch_skill(args, command: str, location: str, *, walkthrough=True) -> bytes:
+    slug = args.name
+    description = (
+        f"Linux Codex Desktop shortcut for a new {args.title} chat. "
+        f"Use when the user requests a fresh {slug} conversation here."
+    )
+    guidance = ""
+    if walkthrough:
+        description += " Explain how to start it or find it in a new project."
+        guidance = usage_help(args.title)
+    return f"""---
 name: "{slug}"
 description: {json.dumps(description, ensure_ascii=False)}
 ---
@@ -104,7 +161,7 @@ if unsure, never run it, even for a check. Use agent-role-launch to resolve
 the destination instead.
 Never set or simulate Codex environment variables.
 
-Read the installed `agent-role-launch` skill and follow it for role `{slug}`
+{guidance}Read the installed `agent-role-launch` skill and follow it for role `{slug}`
 with the original request. Supply the block below to that procedure. Do
 not call this shortcut again or run a separate launch. Use the exact project root.
 {location}
@@ -118,13 +175,59 @@ Confirm the project and run the guarded command once. For validation only,
 append --check and stop. Return the printed link and any requested prompt
 for manual entry. Never retry after possible creation. If the guard cannot
 run, offer the configured Desktop action.
-"""
-    return {
-        base / f"{slug}.config.toml": profile.encode(),
-        base / "prompts" / f"{slug}.md": prompt,
-        launcher: Path(__file__).with_name("launch.py").read_bytes(),
-        skills / slug / "SKILL.md": skill.encode(),
-    }, command
+""".encode()
+
+
+def previous_prompt(args, installed: bytes) -> bool:
+    size, digest = PREVIOUS_PROMPTS[args.builtin]
+    if hashlib.sha256(installed[:size]).hexdigest() != digest:
+        return False
+    return installed[size:] == b"".join(
+        b"\n\n" + read_prompt(path) for path in args.extra_prompt
+    )
+
+
+def previous_shortcut(args, command: str, location: str, installed: bytes) -> bool:
+    if installed == launch_skill(args, command, location, walkthrough=False):
+        return True
+    for walkthrough in (False, True):
+        prefix = previous_prefix(args, command, location, walkthrough)
+        if installed.startswith(prefix):
+            digest = hashlib.sha256(installed[len(prefix):]).hexdigest()
+            return digest == MANUAL_SHA256 or (
+                args.builtin == "architect" and digest == HANDOFF_SHA256
+            )
+    return False
+
+
+def previous_prefix(args, command: str, location: str, walkthrough: bool) -> bytes:
+    """Match the old variable portion exactly without reissuing its delivery rules."""
+    slug = args.name
+    description = f"Codex only. Open a fresh {args.title} chat in the current Linux Codex Desktop project when the user requests a new {slug} conversation."
+    guidance = ""
+    if walkthrough:
+        description += " Explain how to start it or find it in a new project."
+        guidance = usage_help(args.title)
+    return f"""---
+name: "{slug}"
+description: {json.dumps(description, ensure_ascii=False)}
+---
+
+# Launch {args.title}
+
+Only run this skill inside Codex. In any other client, or if unsure, stop
+without running any command (including --check). Explain that this opens
+Codex Desktop. Never set or simulate Codex environment variables.
+
+{guidance}Use this launcher only to open a new chat. It does not change this chat's role.
+Run once from the exact local Desktop project root. {location}
+Resolve ambiguous roots with the user first. Respect local execution permissions.
+
+```sh
+test -n "${{CODEX_THREAD_ID:-}}" && {command}
+```
+
+""".encode()
 
 
 def action_change(args, home: Path, command: str) -> tuple[Path, bytes, bytes | None]:
@@ -245,8 +348,9 @@ def install(args) -> int:
     launcher = checked(base / "bin" / f"codex-{args.name}")
     if launcher.exists():
         previous = launcher.read_bytes()
-        if hashlib.sha256(previous).hexdigest() == PRE_CATALOG_LAUNCHER_SHA256:
-            print("preserve previous launcher without catalog alignment", launcher)
+        version = PREVIOUS_LAUNCHERS.get(hashlib.sha256(previous).hexdigest())
+        if version:
+            print("preserve previous launcher", version, launcher)
             files[launcher] = previous
     pending = pending_files(files)
     extension = git = None
@@ -280,5 +384,11 @@ def install(args) -> int:
             dry_run=not args.apply,
             status=args.status,
             prune=False,
+        )
+    if not result and (args.apply or args.status) and not args.no_action:
+        print(
+            f"In a project with this action, press Ctrl+Shift+P, type {args.title} "
+            f"and choose Run: {args.title}. Codex loads the role in a new chat "
+            "and leaves the current chat unchanged."
         )
     return result

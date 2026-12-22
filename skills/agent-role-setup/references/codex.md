@@ -2,8 +2,8 @@
 
 The role replaces the base instructions in new profile chats.
 For Teacher, add `--builtin teacher` to each install, preview and status
-command. Launch with `$teacher`, **Run: Teacher** when configured, or
-`codex --profile teacher` for a personal CLI profile.
+command. For Linux Desktop, guide the user through Run. A personal CLI
+profile can also start a new session with `codex --profile teacher`.
 
 Both bundled roles default to a `workspace-write` sandbox for requested artifacts.
 Use `--sandbox read-only` for a read-only role. Keep model, reasoning effort,
@@ -18,16 +18,21 @@ cannot override the client's policy.
 
 ## Choose where files go
 
-Distinguish **role storage**, **skill discovery** and **Desktop actions**.
-The installer skill's own location does not determine any of these. Use the
-user's requested scope. For “here” use the current Desktop project root. If the
-choice between project and personal is genuinely unclear, ask a single question
-explaining the difference. Do not assume a parent Git checkout is the project.
+For a Linux Desktop install, explain that the role opens a separate chat
+through a project action. If the scope is unclear, ask one question such as
+“Do you want Teacher in this project or across your current local projects?”
+For “here” use the exact Desktop project root, which may be inside a larger
+Git checkout. Explain when a project install creates files that can be
+committed. Honor personal-only, CLI-only and preview requests.
+
+Check for an existing profile, launch skill and project action separately.
+Installing the setup skill globally only makes the installer discoverable.
+A personal role alone does not put an action in any project.
 
 | Request | Installer arguments | Result |
 | --- | --- | --- |
 | This project | `--scope project --project "$project"` | Portable files under `.codex/roles/`, launch skill in `.agents/skills/`, local action. Files can be shared through Git. |
-| Personal, available across projects | `--scope user --no-action` | Native CLI profile, launcher and prompt under `$CODEX_HOME` (default `~/.codex`), launch skill under `~/.agents/skills/`. No project edits. |
+| Personal profile and launch skill only | `--scope user --no-action` | Native CLI profile, launcher and prompt under `$CODEX_HOME` (default `~/.codex`), launch skill under `~/.agents/skills/`. No project edits. |
 | Personal plus a button here | `--scope user --project "$project"` | Same personal files, add an action only here. Repeat for named projects. |
 | All registered projects | `--scope user --all-projects` | Shared personal environment for eligible local projects. Use only when requested. See below. |
 | Specific location | `--scope custom --root "$base"` plus `--project "$project"` or `--no-action` | Profile, prompt and launcher under that base. Skill under `$base/skills/`. Add `--skills-dir DIR` for a specific skill parent. |
@@ -37,6 +42,51 @@ there but won't appear automatically. Choose a discoverable parent with the
 user if needed. A project or custom profile is read by its launcher. Only the
 user profile supports `codex --profile NAME` directly. Never change CODEX_HOME
 just to point at a role, or modify config.toml, AGENTS.md or other defaults.
+
+## What to tell the user
+
+After setup or when asked how to start, give the steps directly in chat.
+For example, for a configured Teacher action in a Linux Desktop project:
+
+> Ouvre une conversation existante du projet, appuie sur **Ctrl+Shift+P**, tape
+> **Teacher** dans le champ de recherche et choisis **Run: Teacher**.
+> Codex charge les instructions de Teacher à l’ouverture d’une nouvelle
+> conversation. Écris-y ce que tu veux apprendre. La conversation actuelle
+> reste intacte.
+
+Use the actual action title, including spaces, for each role. Distinguish
+configured actions from what you saw in the UI. For a profile without an
+action, say so and give the available launch method. For partial installs,
+name the affected projects and what still needs attention.
+
+## When a role is missing in a project
+
+- Check the Run menu and **Ctrl+Shift+P → Actions** in an existing local
+  Codex chat. Check the project root and the selected environment against
+  the file containing the action. If the file was added while the chat was
+  open, switch away and reopen the chat to let Desktop reload the list.
+- If the action is configured but still missing, give the user a way to
+  start the role immediately. With the launch skill installed, ask Codex
+  in that project to “Open a new Teacher chat with `$teacher`”. Alternatively,
+  run the verified launch command printed by the installer from the project
+  root in Desktop's terminal. Omit `--check` only for a requested launch.
+  Reuse any printed chat link. A successful direct launch verifies the
+  launcher independently of the menu. Avoid reinstalling a matching role
+  solely because search omitted the action.
+- For an existing personal role, reuse the original role, title, sandbox,
+  engine and prompt options. To enable it only here, preview e.g.
+  `python3 -EsB "$skill/scripts/install.py" --builtin teacher --scope user --project "$project"`.
+  For an existing project role, keep `--scope project`. Preserve custom
+  locations. Follow the checks below for conflicts or existing environments.
+- Adding an action preserves recognized snapshots, including manual-only
+  shortcuts, older Architect handoffs and shortcuts using `agent-role-launch`.
+  Report any retained prompt, launcher or shortcut and its original rules.
+  Give the walkthrough even when the older shortcut lacks it. Treat an
+  upgrade as a separate request. Route managed links to their installer.
+  Preserve local edits and report mismatches.
+- For a new project after a bulk install, offer to add just that project.
+  A new local action is independent of the shared environment. Rerun bulk
+  setup only for a request covering all eligible projects.
 
 ## Install and verify
 
@@ -90,15 +140,14 @@ use the Desktop action or manual command in a trusted terminal. This guard
 helps prevent mistakes. Environment variables do not authenticate a caller.
 Review older launch skills for this guard before sharing a workspace.
 
-To launch later in Codex, invoke `$architect` (or the new skill name) or use the
-project's **Run: Architect** action. If discovery lags, refresh Codex and check
-the selected environment. The launcher creates a named thread, persists a
+A user explicitly requesting a new chat can also invoke the launch skill
+(e.g. `$architect`) in Codex. The launcher creates a named thread, persists a
 profile marker, closes its server, then opens the printed link. Reuse that
 link if opening fails to avoid duplicate chats.
 
 The launcher itself never sends a message. New shortcuts supply the guarded
 command to the separately installed `agent-role-launch` skill for all roles.
-Ask for an empty chat or explicitly request a first task. Buttons and
+Ask for an empty chat or explicitly request a first task. Buttons and new
 shortcuts without the launch skill leave the first message to the user.
 Existing shortcuts are snapshots. Compare the generated SKILL.md before
 updating, preserving the scope, launcher command and any local changes.
