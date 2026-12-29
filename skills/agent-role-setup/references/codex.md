@@ -29,8 +29,12 @@ scope, Experimenter's protocol-only default and Researcher's read-only
 default are prompt instructions. Opening Experimenter grants no permission
 to execute a trial. The user must authorize it and its effects directly
 in that conversation.
-Use `--sandbox read-only` for a read-only role. Keep model, reasoning effort,
-approval policy and other preferences inherited. Preserve personal read-only
+Use `--sandbox read-only` for a read-only role. Keep model, approval policy
+and other preferences inherited. Reasoning effort also inherits unless
+requested for one Linux Desktop launch. Append e.g. `--effort=high` to the
+launch command, not the installer. The launcher checks the effort returned
+by the server at creation. Older launchers preserved during repair may lack
+this flag. Use a fresh name for a new installation. Preserve personal read-only
 settings with `--sandbox read-only`. If a named permissions profile is active,
 report the incompatibility. Do not disable it to make the launcher work.
 The profile keeps the session's existing tools and agents. It does not

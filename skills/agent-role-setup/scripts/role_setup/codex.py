@@ -28,6 +28,7 @@ SPECIALIST_OR_CUSTOM_BASE = "64e3dedf272c732e3323fd49fdbaf7983f6d595885751a0b81d
 # Prompt sizes and digests by Desktop delivery. Match requested extras separately.
 PREVIOUS_RETAINED_PROMPTS = {
     "architect": (
+        (14598, "6a4eca199fe6faa9f5cb4f4557558406b156cbe4b6211aeaf236720a151f9eb6"),
         (14028, "4f987a30c9ad0676a7586a1fc82725e70762d5bac0b4841232365b79d0c1753a"),
         (12458, "1dbf651dd0aea1f18fed75e747a99f02c56a42bfa5c4cd4e8918a2014cae7359"),
     ),
@@ -128,11 +129,21 @@ def launcher_script(builtin: str | None) -> bytes:
     return script.replace(flag, b"RETAIN_ROLE = True\n")
 
 
+# d0e0777 delivered every built-in as a retained message and custom roles as base.
+PRE_EFFORT_RETAINED = "343e166ae5759cb75541ecf6cd13a68bd921e4a84d740ec02e40b31fb8be23c7"
+PRE_EFFORT_CUSTOM = "4bfd2baf9fab93c777ae3c660842fc70df4adebb08d85d8bc99292e4e5f16c8c"
+
+
 def compatible_launcher(path: Path, builtin: str | None, delivery: str) -> bytes:
     """Preserve an exact older launcher only for its original delivery method."""
     if path.exists():
         installed = path.read_bytes()
         digest = hashlib.sha256(installed).hexdigest()
+        if (digest == PRE_EFFORT_RETAINED and builtin and delivery == "retained") or (
+            digest == PRE_EFFORT_CUSTOM and builtin is None and delivery == "base"
+        ):
+            print("preserve previous launcher", "pre-effort", path)
+            return installed
         version = PREVIOUS_LAUNCHERS.get(digest)
         if digest == SPECIALIST_OR_CUSTOM_BASE and builtin != "architect":
             version = "specialist or custom base"

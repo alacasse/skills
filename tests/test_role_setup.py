@@ -15,6 +15,8 @@ BASE_LAUNCHER = FIXTURES / "role-launchers/architect-bc6c6d8.txt"
 SPECIALISTS = ("challenger", "experimenter", "researcher", "teacher")
 F5_BASE = FIXTURES / "role-launchers/base-f5acba2.txt"
 F5_RETAINED = FIXTURES / "role-launchers/retained-f5acba2.txt"
+PRE_EFFORT_BASE = (FIXTURES / "role-launchers/base-d0e0777.txt").read_bytes()
+PRE_EFFORT_RETAINED = PRE_EFFORT_BASE.replace(b"RETAIN_ROLE = False", b"RETAIN_ROLE = True")
 
 
 def snapshot_launcher(role, revision):
@@ -423,6 +425,35 @@ def test_missing_launcher_requires_original_source_even_for_identical_text(
     assert launcher.read_bytes() == expected
 
 
+@pytest.mark.parametrize("role", ["architect", "researcher", "custom"])
+def test_pre_effort_launcher_repair_keeps_original_delivery(install, tmp_path, role):
+    home = tmp_path / "custom home"
+    args = ("--scope", "user", "--name", "variant", "--no-action")
+    if role == "custom":
+        source = tmp_path / "custom.md"
+        source.write_text("Custom instructions")
+        args += ("--prompt", source)
+    else:
+        args += ("--builtin", role)
+    install(*args, "--apply")
+    launcher = home / "bin/codex-variant"
+    prompt = home / "prompts/variant.md"
+    if role == "architect":
+        prompt.write_bytes((FIXTURES / "role-prompts/architect-d0e0777.txt").read_bytes())
+    good, bad = PRE_EFFORT_RETAINED, PRE_EFFORT_BASE
+    if role == "custom":
+        good, bad = bad, good
+    launcher.write_bytes(good)
+    before = prompt.read_bytes(), launcher.stat().st_mtime_ns
+    install(*args, "--status")
+    install(*args, "--apply")
+    assert (prompt.read_bytes(), launcher.stat().st_mtime_ns) == before
+    assert launcher.read_bytes() == good
+    launcher.write_bytes(bad)
+    install(*args, "--apply", expected=1)
+    assert launcher.read_bytes() == bad
+
+
 @pytest.mark.parametrize("name", ["architect", "teacher"])
 def test_previous_custom_base_is_not_switched_by_name_or_text(install, tmp_path, name):
     source = tmp_path / "custom.md"
@@ -674,6 +705,7 @@ def test_builtin_rejects_mixed_or_ambiguous_delivery_before_writes(
     [
         ("architect", "1414cd1"),
         ("architect", "f5acba2"),
+        ("architect", "d0e0777"),
         *((role, "current") for role in ("architect", *SPECIALISTS)),
     ],
 )

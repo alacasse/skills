@@ -38,13 +38,23 @@ If required approval is forbidden, unavailable or denied, stop without
 retrying or bypassing the restriction. Offer a manual option only where
 permitted.
 
-- For a launch, offer the role's verified Run action if configured. If
+- For a launch with explicit effort, the standard Run action inherits the
+  default. Offer only the verified manual command with the requested
+  `--effort` argument when permitted and supported.
+- Otherwise, offer the role's verified Run action if configured. If
   missing, say so and let the user choose whether to run the verified
   command in Desktop's terminal.
 - For validation, offer only the verified manual command with `--check`.
 
 ### Run the launcher
 
+- For an explicit initial reasoning effort, verify the trusted launcher
+  supports `--effort` and the chosen level. Append one argument such as
+  `--effort=xhigh` to the guarded command, even for an empty chat. Use only
+  `low`, `medium`, `high`, `xhigh`, `max` or `ultra` as supported by the model.
+  Keep that argument if selecting a project below. Omit it by default.
+  If unavailable, report the limitation before launching. Never change
+  global preferences or start a turn to set effort.
 - From the exact project root, run the complete guarded `codex-<slug>`
   command in the shortcut once. Never append the prompt to the command.
   For validation only, append `--check` and stop. Buttons open empty chats.
@@ -56,7 +66,9 @@ permitted.
   a failed opener, preserve that link and stop. Never create a replacement.
 - For a requested first message after a successful launch, use
   `send_message_to_thread` once, targeting only the UUID in **that launch's**
-  printed link. If unavailable, return the link and prompt. If the tool
+  printed link. When an effort was requested, pass the same value as
+  `thinking` if supported. Report the requested level with the launch result.
+  If the messaging tool is unavailable, return the link and prompt. If the tool
   cannot confirm acceptance, follow the uncertainty rule in the main skill.
 
 ## Codex Cloud

@@ -122,6 +122,7 @@ class AppServer:
         slug: str,
         check: bool = False,
         project_id: str | None = None,
+        effort: str | None = None,
     ) -> str | None:
         matches = (await self.project_index()).get(cwd, {})
         if not matches:
@@ -166,6 +167,8 @@ class AppServer:
         thread_config: dict[str, Any] = dict(profile)
         if RETAIN_ROLE:
             del thread_config["model_instructions_file"]
+        if effort is not None:
+            thread_config["model_reasoning_effort"] = effort
         features = config["config"].get("features", {})
         if features.get("skill_catalog_deltas") is not False:
             thread_config["features.skill_catalog_deltas"] = True
@@ -209,6 +212,12 @@ class AppServer:
             threadId=tid,
             items=[item],
         )
+        if effort is not None and result.get("reasoningEffort") != effort:
+            raise RuntimeError(
+                f"Requested effort {effort}, server reported "
+                f"{result.get('reasoningEffort')!r}. Check the empty role chat "
+                f"before sending a message: codex://threads/{tid}"
+            )
         return f"codex://threads/{tid}"
 
 
@@ -266,6 +275,7 @@ async def create_thread(
     verbose: bool,
     check: bool,
     project_id: str | None,
+    effort: str | None = None,
 ) -> str | None:
     home = Path(os.environ.get("CODEX_HOME") or "~/.codex").expanduser().resolve()
     profile, prompt = load_profile(base, slug)
@@ -280,6 +290,7 @@ async def create_thread(
             slug=slug,
             check=check,
             project_id=project_id,
+            effort=effort,
         )
 
 
@@ -292,6 +303,11 @@ def main() -> int:
         "--title", help="Desktop conversation title (required except for architect)"
     )
     parser.add_argument("--project-id", help="Select a Desktop project sharing this root")
+    parser.add_argument(
+        "--effort",
+        choices=("low", "medium", "high", "xhigh", "max", "ultra"),
+        help="Initial reasoning effort for this conversation only (default: inherit)",
+    )
     parser.add_argument(
         "--engine", default=ENGINE, help="Absolute app-server engine path"
     )
@@ -317,6 +333,7 @@ def main() -> int:
                 verbose=args.verbose,
                 check=args.check,
                 project_id=args.project_id,
+                effort=args.effort,
             )
         )
         if args.check:

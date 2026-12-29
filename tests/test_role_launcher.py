@@ -118,6 +118,9 @@ for line in sys.stdin:
             },
             "sandbox": {"type": "bad" if case == "sandbox" else "readOnly" if case == "readonly" else "workspaceWrite"},
         }
+        effort = params["config"].get("model_reasoning_effort")
+        if effort is not None and case != "effort_missing":
+            reply["result"]["reasoningEffort"] = "low" if case == "effort_mismatch" else effort
     if method == "thread/inject_items" and case == "reject":
         reply = {"error": {"message": "unsupported method"}}
     print(json.dumps({"id": req["id"], **reply}), flush=True)
@@ -199,8 +202,8 @@ def test_installed_shortcut_opens_one_empty_role_thread(
     assert not any(c["method"] == "turn/start" for c in calls)
 
 
-@pytest.mark.parametrize("title", [None, "Design review"])
-def test_linked_architect_bundle(workspace: Path, title: str | None) -> None:
+@pytest.mark.parametrize("title,effort", [(None, None), ("Design review", None), ("Plan", "high")])
+def test_linked_architect_bundle(workspace: Path, title: str | None, effort: str | None) -> None:
     base = workspace.parent / "generated bundle"
     home = workspace.parent / "home"
     subprocess.run(
@@ -231,6 +234,8 @@ def test_linked_architect_bundle(workspace: Path, title: str | None) -> None:
         if title is None
         else [sys.executable, "-I", launcher, f"--title={title}"]
     )
+    if effort:
+        command.extend(["--effort", effort])
     result = subprocess.run(
         [*command, "--engine", workspace.parent / "codex"],
         text=True,
@@ -241,9 +246,10 @@ def test_linked_architect_bundle(workspace: Path, title: str | None) -> None:
     assert result.stdout.splitlines()[0] == f"{expected} — {LINK}"
     assert (workspace / "opened").read_text().strip() == LINK
     calls = requests(workspace)
-    assert calls[5]["params"]["config"] == {
-        "sandbox_mode": "workspace-write", "features.skill_catalog_deltas": True,
-    }
+    config = {"sandbox_mode": "workspace-write", "features.skill_catalog_deltas": True}
+    if effort:
+        config["model_reasoning_effort"] = effort
+    assert calls[5]["params"]["config"] == config
     assert calls[6]["params"] == {"name": expected, "threadId": TID}
     prompt = (base / "prompts/architect.md").read_bytes()
     assert prompt.count(b"# Delegation") == 1
@@ -420,6 +426,50 @@ def test_new_project_thread_released_before_open(
             }
         ],
     }
+
+
+@pytest.mark.parametrize("effort", ["low", "medium", "high", "xhigh", "max", "ultra"])
+def test_effort_only_applies_to_requested_launch(workspace: Path, effort: str) -> None:
+    profile = workspace.parent / "roles/architect.config.toml"
+    original = profile.read_bytes()
+    result = run(workspace, "--effort", effort)
+    assert result.returncode == 0, result.stderr
+    assert (workspace / "opened").read_text().strip() == LINK
+    assert profile.read_bytes() == original
+    assert not (workspace.parent / "home/config.toml").exists()
+    calls = requests(workspace)
+    assert [c["method"] for c in calls[5:]] == [
+        "thread/start", "thread/name/set", "thread/inject_items"
+    ]
+    assert calls[5]["params"]["config"]["model_reasoning_effort"] == effort
+    assert calls[7]["params"]["items"][0]["content"][0]["text"] == (
+        "Configuration profile: architect"
+    )
+    second = run(workspace)
+    assert second.returncode == 0, second.stderr
+    (start,) = [c for c in requests(workspace)[len(calls):] if c["method"] == "thread/start"]
+    assert "model_reasoning_effort" not in start["params"]["config"]
+
+
+@pytest.mark.parametrize("case", ["effort_mismatch", "effort_missing"])
+def test_unconfirmed_effort_leaves_recovery_link_without_opening(
+    workspace: Path, monkeypatch: pytest.MonkeyPatch, case: str
+) -> None:
+    monkeypatch.setenv("CASE", case)
+    result = run(workspace, "--effort", "xhigh")
+    assert result.returncode != 0
+    assert LINK in result.stdout or LINK in result.stderr
+    assert not (workspace / "opened").exists()
+    methods = [c["method"] for c in requests(workspace)]
+    assert methods.count("thread/start") == 1
+    assert "turn/start" not in methods
+
+
+def test_invalid_effort_rejected_before_server(workspace: Path) -> None:
+    result = run(workspace, "--effort", "invalid")
+    assert result.returncode == 2
+    assert "--effort" in result.stderr
+    assert not (workspace / "requests").exists()
 
 
 @pytest.mark.parametrize(

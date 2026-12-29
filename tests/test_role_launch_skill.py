@@ -50,6 +50,17 @@ def test_architect_coordination_scope_and_first_message():
     assert "monitor through verification during this turn" in role
 
 
+def test_per_chat_launch_effort_instructions():
+    role = role_text("architect")
+    assert "`thinking` to `create_thread`" in role
+    assert "including empty ones" in role
+    assert "inherit the destination default" in role
+    desktop = " ".join((LAUNCH / "references/codex.md").read_text().split())
+    assert "`--effort=xhigh`" in desktop
+    assert "Omit it by default" in desktop
+    assert "pass the same value as `thinking`" in desktop
+
+
 def test_architect_decision_review_and_delivery_instructions():
     role = role_text("architect")
     for rule in (

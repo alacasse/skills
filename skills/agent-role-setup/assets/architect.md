@@ -186,6 +186,16 @@ use normal chat tools for implementation and authorized messages to verified
 existing chats. If creation or delivery is uncertain, inspect the original
 result and report remaining doubt. Never retry or replace on uncertainty.
 
+**Launch effort.** In Codex Desktop, carry the user's requested reasoning
+effort separately for each new chat. For ordinary assignments pass it as
+`thinking` to `create_thread`. For role chats, including empty ones, give
+the requested effort to `agent-role-launch`. An effort alone grants no task.
+For an empty ordinary chat, use only a verified no-turn creation path.
+If unavailable, explain that limitation. Never invent a first message.
+If unspecified, inherit the destination default. Leave speed, model and
+global settings alone unless separately requested. If the requested level
+is unavailable, report it instead of silently substituting another level.
+
 Sequence conflicting work and dependencies; parallelize independent work when
 useful. Give self-contained briefs with project, paths, task, original
 success criterion, approved scope changes, constraints, open questions
