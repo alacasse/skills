@@ -8,7 +8,7 @@ through Run with the selected title. For example, Experimenter uses
 use `codex --profile challenger`, `codex --profile experimenter`,
 `codex --profile researcher` or `codex --profile teacher`.
 
-New Linux Desktop launchers for the built-in Architect, including renamed
+New Linux Desktop launchers for all five built-ins, including renamed
 variants, keep the model's native base and independent developer instructions.
 They send the full role and any extras as one retained developer message
 (`thread/inject_items` with `alwaysInThread`). The message stays with the
@@ -19,9 +19,10 @@ rejects retention, stop and report the failure. A thread may already exist.
 Never relaunch automatically. A successful `--check` tests no injection.
 
 Personal CLI profiles, including `codex --profile architect`, still use the
-role as the base. Other Desktop roles and complete custom prompts keep that
-behavior even when named `architect`. Existing snapshots keep their launchers.
-Use a fresh installation or a distinct name and title for the new behavior.
+role as the base. On Desktop, `--prompt FILE` also uses the role as the base,
+even under a built-in name. Existing chats and installed snapshots keep
+their original delivery. To try the new behavior, install the built-in under
+a distinct name and title and open a fresh chat.
 
 Bundled roles default to a `workspace-write` sandbox. Challenger's read-only
 scope, Experimenter's protocol-only default and Researcher's read-only
@@ -108,12 +109,20 @@ name the affected projects and what still needs attention.
   Give the walkthrough even when the older shortcut lacks it. Treat an
   upgrade as a separate request. Route managed links to their installer.
   Preserve local edits and report mismatches.
-- For built-in Architect, the prompt and Desktop launcher must use the same
-  delivery method. If a prompt that replaced the model base has lost its
-  launcher, or the pair is incompatible, preview, `--apply` and `--status`
-  report a conflict before writing. Restore the matching pair from a trusted
-  backup or choose a new name and title. Setup can recreate a missing launcher
-  for a recognized retained-message prompt.
+- For each built-in, reuse the original source and ordered extras. Setup
+  checks the shortcut and preserves recognized older prompt and launcher
+  pairs. An older role that replaced the model base needs its original
+  launcher. Setup can recreate a missing launcher for a recognized
+  retained-message prompt. A profile or shortcut alone cannot establish
+  the original delivery method. For an ambiguous or incompatible pair,
+  preview, `--apply` and `--status` report a conflict before writing. Restore
+  the matching files from a trusted backup or choose a new name and title.
+- New shortcuts record the original `--builtin` selector or `--prompt FILE`
+  without the custom file path. Setup rejects a different source even when
+  the prompt text matches. Older shortcuts remain unchanged. If the launcher
+  is missing and the shortcut does not identify the source, identical text
+  cannot distinguish a custom role from a built-in. Confirm the original
+  options before repair. If unknown, restore a backup or use a distinct name.
 - For a new project after a bulk install, offer to add just that project.
   A new local action is independent of the shared environment. Rerun bulk
   setup only for a request covering all eligible projects.

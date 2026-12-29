@@ -45,7 +45,17 @@ def test_add_action_reuses_only_unmodified_previous_launcher(tmp_path, monkeypat
     assert launcher.read_bytes() == previous + b"# local edit\n"
 
     launcher.write_bytes(previous)
+    with pytest.raises(ValueError, match="previous launcher"):
+        codex.install(args)
+    assert not (args.project / TARGET).exists()
+    assert not (home / "prompts/teacher.md").exists()
+
+    # A complete custom source still supplies the base, even under a built-in name.
+    args.builtin = None
+    args.prompt = tmp_path / "custom.md"
+    args.prompt.write_text("Custom instructions.")
     assert codex.install(args) == 0
+    assert (home / "prompts/teacher.md").read_bytes() == args.prompt.read_bytes()
     assert launcher.read_bytes() == previous
     assert "bin/codex-teacher" in (args.project / TARGET).read_text()
 

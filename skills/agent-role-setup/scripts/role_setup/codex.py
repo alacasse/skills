@@ -22,9 +22,13 @@ PREVIOUS_LAUNCHERS = {
     "70b52234b3e04f41a5b40b300126a8e3ffb0ea33c93f82942225b3c2e1b3b338": "pre-catalog",
     "e6855b988300a4268789021aab6299a8429de11f2f05605ccbe3f7e098da8885": "title required",
 }
+# From 1414cd1 through f5acba2, only built-in Architect retained the role.
+ARCHITECT_RETAINED = "1dbb6376c01c7f89198b8a4b0129705236557ab4e4b8089f9b1bbf181ca7386d"
+SPECIALIST_OR_CUSTOM_BASE = "64e3dedf272c732e3323fd49fdbaf7983f6d595885751a0b81d47e325e0f6a99"
 # Prompt sizes and digests by Desktop delivery. Match requested extras separately.
 PREVIOUS_RETAINED_PROMPTS = {
     "architect": (
+        (14028, "4f987a30c9ad0676a7586a1fc82725e70762d5bac0b4841232365b79d0c1753a"),
         (12458, "1dbf651dd0aea1f18fed75e747a99f02c56a42bfa5c4cd4e8918a2014cae7359"),
     ),
 }
@@ -37,13 +41,19 @@ PREVIOUS_PROMPTS = {
         (9936, "b04d708421e2d4525f8091b12491368eac2fc97489d1a15c081f89a89231936a"),
     ),
     "challenger": (
+        (5069, "80c83e54da46e4b88d523c166c937e480b5f9fb44ea2680f78021c8a54d8303d"),
         (3236, "b0c5205183bada7098f363644bba347b3ee4fb564bcad79b869402b70f454c85"),
     ),
     "researcher": (
+        (5570, "f53eb19fcd5e27649d144f660def6820c080b15de47d36617826ef4cd9ab592a"),
         (3712, "11125003f1f079877730e53d5874a50321ddf89db47e8dbd3c0ffbb0a557ec33"),
     ),
     "teacher": (
+        (12425, "cf48d0b003af0031b2194fe46207c0e4b309f3dafe53cdc1466e9a4bcd4db757"),
         (10651, "d3950a5d04348db7555438f6731c9306a0d9892443df08d1f081edeb847c0e56"),
+    ),
+    "experimenter": (
+        (5885, "b7e2f683f4089a8e435574f319eb59e487606a2ae8d06ba403651fb8f9a644ad"),
     ),
 }
 # These older prompts were accepted only with a previous shortcut.
@@ -110,18 +120,50 @@ def launcher_script(builtin: str | None) -> bytes:
     # Bind the delivery method to the selected source, never the editable
     # title, slug or prompt. Desktop actions also run this file directly.
     script = Path(__file__).with_name("launch.py").read_bytes()
-    if builtin != "architect":
+    if builtin is None:
         return script
     flag = b"RETAIN_ROLE = False\n"
     if script.count(flag) != 1:
-        raise ValueError("Cannot configure the Architect Desktop launcher")
+        raise ValueError("Cannot configure the built-in Desktop launcher")
     return script.replace(flag, b"RETAIN_ROLE = True\n")
+
+
+def compatible_launcher(path: Path, builtin: str | None, delivery: str) -> bytes:
+    """Preserve an exact older launcher only for its original delivery method."""
+    if path.exists():
+        installed = path.read_bytes()
+        digest = hashlib.sha256(installed).hexdigest()
+        version = PREVIOUS_LAUNCHERS.get(digest)
+        if digest == SPECIALIST_OR_CUSTOM_BASE and builtin != "architect":
+            version = "specialist or custom base"
+        if version:
+            if builtin and delivery != "base":
+                raise ValueError(
+                    f"{builtin.title()} requires a recognized base prompt to reuse a "
+                    f"previous launcher: {path}. Restore the pair or select a new --name."
+                )
+            print("preserve previous launcher", version, path)
+            return installed
+        if (
+            digest == ARCHITECT_RETAINED
+            and builtin == "architect"
+            and delivery == "retained"
+        ):
+            print("preserve previous launcher", "retained Architect", path)
+            return installed
+    if builtin and delivery == "base":
+        raise ValueError(
+            f"{builtin.title()} base prompt requires its previous launcher: {path}. "
+            "Restore the matching pair or select a new --name."
+        )
+    # pending_files rejects any other installed bytes before writing.
+    return launcher_script(builtin)
 
 
 def role_files(args, base: Path, skills: Path) -> tuple[dict[Path, bytes], str]:
     slug = args.name
     prompt = role_prompt(args)
-    launcher = base / "bin" / f"codex-{slug}"
+    launcher = checked(base / "bin" / f"codex-{slug}")
     if args.scope == "project":
         command_path = shlex.quote(str(launcher.relative_to(args.project)))
     elif args.scope == "user":
@@ -139,14 +181,20 @@ def role_files(args, base: Path, skills: Path) -> tuple[dict[Path, bytes], str]:
     )
     skill_path = checked(skills / slug / "SKILL.md")
     prompt_path = checked(base / "prompts" / f"{slug}.md")
-    skill = launch_skill(args, command, location)
+    profile_path = checked(base / f"{slug}.config.toml")
+    unmarked = launch_skill(args, command, location)
+    # The launcher may go missing and custom text can match a built-in exactly.
+    source = f"--builtin {args.builtin}" if args.builtin else "--prompt FILE"
+    repair = f"\nFor setup or repair, reuse `{source}` and the original options.\n"
+    skill = unmarked + repair.encode()
     previous_delivery = None
     if skill_path.exists():
         installed = skill_path.read_bytes()
-        older_shortcut = installed != skill and previous_shortcut(
+        # The last unmarked format did not authorize legacy-only prompts.
+        older_shortcut = installed not in (skill, unmarked) and previous_shortcut(
             args, command, location, installed
         )
-        if older_shortcut:
+        if installed == unmarked or older_shortcut:
             print("preserve previous launch skill", skill_path)
             skill = installed
         if installed == skill and args.builtin and prompt_path.exists():
@@ -159,29 +207,20 @@ def role_files(args, base: Path, skills: Path) -> tuple[dict[Path, bytes], str]:
                 print("preserve previous prompt", prompt_path)
                 prompt = previous
 
-    script = launcher_script(args.builtin)
-    previous_launcher = None
-    if checked(launcher).exists():
-        installed = launcher.read_bytes()
-        previous_launcher = PREVIOUS_LAUNCHERS.get(hashlib.sha256(installed).hexdigest())
-        if previous_launcher:
-            script = installed
-    if args.builtin == "architect":
-        if previous_delivery == "base" and not previous_launcher:
-            raise ValueError(
-                f"Architect base prompt requires its previous launcher: {launcher}. "
-                "Restore the matching pair or select a new --name."
-            )
-        if previous_delivery != "base" and previous_launcher:
-            raise ValueError(
-                "Architect requires a recognized base prompt to reuse a "
-                f"previous launcher: {launcher}. "
-                "Restore the matching pair or select a new --name."
-            )
-    if previous_launcher:
-        print("preserve previous launcher", previous_launcher, launcher)
+    if (
+        args.builtin
+        and not prompt_path.exists()
+        and not launcher.exists()
+        and (profile_path.exists() or skill_path.exists())
+    ):
+        raise ValueError(
+            "Cannot determine Desktop delivery from a profile or shortcut alone. "
+            "Restore the prompt and launcher or select a new --name."
+        )
+    delivery = previous_delivery or ("retained" if args.builtin else "base")
+    script = compatible_launcher(launcher, args.builtin, delivery)
     return {
-        base / f"{slug}.config.toml": profile.encode(),
+        profile_path: profile.encode(),
         prompt_path: prompt,
         launcher: script,
         skill_path: skill,

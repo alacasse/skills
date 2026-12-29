@@ -140,7 +140,7 @@ class AppServer:
             check_permissions(settings, profile["sandbox_mode"])
             if RETAIN_ROLE and settings.get("model_instructions_file") is not None:
                 raise ValueError(
-                    "Architect requires the native model base. "
+                    "This role requires the native model base. "
                     "Resolve model_instructions_file first."
                 )
 

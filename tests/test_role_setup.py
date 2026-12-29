@@ -12,7 +12,15 @@ SKILL = Path(__file__).resolve().parents[1] / "skills/agent-role-setup"
 ENV = Path(".codex/environments/environment.toml")
 FIXTURES = Path(__file__).parent / "fixtures"
 BASE_LAUNCHER = FIXTURES / "role-launchers/architect-bc6c6d8.txt"
-BASE_ARCHITECT_REVISIONS = {"07847f8", "1864a8c", "d9f645a", "7f2f28e", "f7c8d31"}
+SPECIALISTS = ("challenger", "experimenter", "researcher", "teacher")
+F5_BASE = FIXTURES / "role-launchers/base-f5acba2.txt"
+F5_RETAINED = FIXTURES / "role-launchers/retained-f5acba2.txt"
+
+
+def snapshot_launcher(role, revision):
+    if role == "architect" and revision in ("1414cd1", "f5acba2"):
+        return F5_RETAINED
+    return F5_BASE if revision == "f5acba2" else BASE_LAUNCHER
 
 
 def builtin_prompt(slug):
@@ -360,7 +368,7 @@ def test_builtin_joins_existing_desktop_actions(install, tmp_path, slug):
     }
 
 
-@pytest.mark.parametrize("slug", ["architect", "challenger", "experimenter"])
+@pytest.mark.parametrize("slug", ["architect", *SPECIALISTS])
 def test_custom_role_matching_builtin_can_add_action(install, tmp_path, slug):
     project = tmp_path / "test project"
     source = tmp_path / "custom.md"
@@ -384,6 +392,65 @@ def test_custom_role_matching_builtin_can_add_action(install, tmp_path, slug):
     assert prompt.read_bytes() == source.read_bytes()
     assert prompt.stat().st_mtime_ns == before
     assert prompt.with_name("alternate.md").read_bytes() == builtin_prompt(slug)
+
+
+@pytest.mark.parametrize("custom", [False, True])
+def test_missing_launcher_requires_original_source_even_for_identical_text(
+    install, tmp_path, custom
+):
+    source = tmp_path / "private-instructions.md"
+    source.write_bytes(builtin_prompt("researcher"))
+    named = ("--scope", "user", "--name", "researcher")
+    builtin_args = named
+    custom_args = (*named, "--prompt", source)
+    original, other = (custom_args, builtin_args) if custom else (builtin_args, custom_args)
+    install(*original, "--no-action", "--apply")
+    shortcut = tmp_path / ".agents/skills/researcher/SKILL.md"
+    assert source.name not in shortcut.read_text()
+    assert ("--prompt FILE" if custom else "--builtin researcher") in shortcut.read_text()
+    launcher = tmp_path / "custom home/bin/codex-researcher"
+    expected = launcher.read_bytes()
+    launcher.unlink()
+    project = tmp_path / "test project"
+    before = {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+    install(*other, "--no-action", "--status", expected=1)
+    result = install(*other, "--project", project, "--apply", expected=1)
+    assert str(shortcut) in result.stderr
+    assert {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()} == before
+    assert not list(project.iterdir())
+    install(*original, "--no-action", "--apply")
+    install(*original, "--no-action", "--status")
+    assert launcher.read_bytes() == expected
+
+
+@pytest.mark.parametrize("name", ["architect", "teacher"])
+def test_previous_custom_base_is_not_switched_by_name_or_text(install, tmp_path, name):
+    source = tmp_path / "custom.md"
+    source.write_bytes(builtin_prompt(name))
+    named = ("--scope", "user", "--name", name)
+    args = (*named, "--prompt", source)
+    install(*args, "--no-action", "--apply")
+    shortcut = tmp_path / f".agents/skills/{name}/SKILL.md"
+    unmarked = (FIXTURES / f"role-shortcuts/{name}-f5acba2.txt").read_bytes()
+    shortcut.write_bytes(unmarked)
+    launcher = tmp_path / f"custom home/bin/codex-{name}"
+    launcher.write_bytes(F5_BASE.read_bytes())
+    project = tmp_path / "test project"
+    install(*named, "--no-action", "--status", expected=1)
+    install(*named, "--project", project, "--apply", expected=1)
+    assert not list(project.iterdir())
+    install(*args, "--project", project, "--apply")
+    install(*args, "--project", project, "--status")
+    assert launcher.read_bytes() == F5_BASE.read_bytes()
+    launcher.unlink()
+    install(*args, "--project", project, "--apply")
+    install(*args, "--project", project, "--status")
+    assert b"RETAIN_ROLE = False\n" in launcher.read_bytes()
+    assert shortcut.read_bytes() == unmarked
+    launcher.write_bytes(F5_RETAINED.read_bytes())
+    install(*args, "--project", project, "--status", expected=1)
+    install(*args, "--project", project, "--apply", expected=1)
+    assert launcher.read_bytes() == F5_RETAINED.read_bytes()
 
 
 def test_existing_personal_teacher_reused_without_rewriting_files(install, tmp_path):
@@ -438,6 +505,7 @@ def test_edited_personal_teacher_skill_is_not_reused(install, tmp_path, legacy):
         ("architect", "7f2f28e"),
         ("architect", "f7c8d31"),
         ("architect", "1414cd1"),
+        *((role, "f5acba2") for role in ("architect", *SPECIALISTS)),
         ("challenger", "7f2f28e"),
         ("researcher", "7f2f28e"),
         ("teacher", "7f2f28e"),
@@ -458,8 +526,7 @@ def test_add_action_preserves_previous_prompt_and_exact_extras(
     prompt = tmp_path / "custom home/prompts/variant.md"
     current = prompt.read_bytes()
     launcher = tmp_path / "custom home/bin/codex-variant"
-    if role == "architect" and revision in BASE_ARCHITECT_REVISIONS:
-        launcher.write_bytes(BASE_LAUNCHER.read_bytes())
+    launcher.write_bytes(snapshot_launcher(role, revision).read_bytes())
     launcher_before = launcher.read_bytes(), launcher.stat().st_mtime_ns
     fixture = FIXTURES / f"role-prompts/{role}-{revision}.txt"
     previous = b"\n\n".join([fixture.read_bytes(), first.read_bytes(), extra.read_bytes()])
@@ -498,8 +565,10 @@ def test_add_action_preserves_previous_prompt_and_exact_extras(
     "role,revision",
     [
         ("architect", "07847f8"),
+        ("teacher", "50a9d98"),
         ("architect", "7f2f28e"),
         ("architect", "1414cd1"),
+        *((role, "f5acba2") for role in ("architect", *SPECIALISTS)),
         ("challenger", "7f2f28e"),
         ("researcher", "7f2f28e"),
         ("teacher", "7f2f28e"),
@@ -511,39 +580,60 @@ def test_add_action_preserves_unextended_snapshot(install, tmp_path, role, revis
     prompt = tmp_path / f"custom home/prompts/{role}.md"
     fixture = FIXTURES / f"role-prompts/{role}-{revision}.txt"
     prompt.write_bytes(fixture.read_bytes())
-    if role == "architect" and revision in BASE_ARCHITECT_REVISIONS:
-        launcher = tmp_path / "custom home/bin/codex-architect"
-        launcher.write_bytes(BASE_LAUNCHER.read_bytes())
-    if revision == "07847f8":
+    launcher = tmp_path / f"custom home/bin/codex-{role}"
+    launcher.write_bytes(snapshot_launcher(role, revision).read_bytes())
+    shortcut = tmp_path / f".agents/skills/{role}/SKILL.md"
+    if role in ("architect", "teacher"):
+        unmarked = FIXTURES / f"role-shortcuts/{role}-f5acba2.txt"
+        shortcut.write_bytes(unmarked.read_bytes())
+    if revision in ("07847f8", "50a9d98"):
         install(*args, "--no-action", "--status", expected=1)
-        shortcut = tmp_path / ".agents/skills/architect/SKILL.md"
-        legacy = FIXTURES / "role-shortcuts/architect-07847f8.txt"
+        legacy = FIXTURES / f"role-shortcuts/{role}-{revision}.txt"
         shortcut.write_bytes(legacy.read_bytes())
-    before = prompt.stat().st_mtime_ns
+    files = (prompt, launcher, shortcut, tmp_path / f"custom home/{role}.config.toml")
+    before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in files}
     project = tmp_path / "test project"
     options = (*args, "--project", project)
     install(*options, "--apply")
     install(*options, "--status")
-    assert prompt.read_bytes() == fixture.read_bytes()
-    assert prompt.stat().st_mtime_ns == before
+    assert {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in files} == before
     action, = tomllib.loads((project / ENV).read_text())["actions"]
     assert action["name"] == role.title()
+    assert action["command"] in shortcut.read_text()
 
 
 @pytest.mark.parametrize(
-    "revision,launcher_kind",
+    "role,revision,launcher_kind",
     [
-        ("f7c8d31", "missing"),
-        ("f7c8d31", "retained"),
-        ("1414cd1", "base"),
-        ("current", "base"),
-        ("missing", "base"),
+        ("architect", "f7c8d31", "missing"),
+        ("architect", "f7c8d31", "current"),
+        ("architect", "f7c8d31", "f5-retained"),
+        ("architect", "f7c8d31", "f5-base"),
+        ("architect", "1414cd1", "base"),
+        ("architect", "f5acba2", "base"),
+        ("architect", "current", "base"),
+        ("architect", "missing", "base"),
+        ("teacher", "7f2f28e", "current"),
+        ("teacher", "current", "base"),
+        ("teacher", "current", "f5-retained"),
+        ("teacher", "missing", "missing"),
+        *(
+            (role, revision, launcher)
+            for role in SPECIALISTS
+            for revision, launcher in (
+                ("f5acba2", "missing"),
+                ("f5acba2", "current"),
+                ("f5acba2", "f5-retained"),
+                ("current", "f5-base"),
+                ("missing", "f5-base"),
+            )
+        ),
     ],
 )
-def test_architect_rejects_mixed_delivery_before_writes(
-    install, tmp_path, revision, launcher_kind
+def test_builtin_rejects_mixed_or_ambiguous_delivery_before_writes(
+    install, tmp_path, role, revision, launcher_kind
 ):
-    args = ("--scope", "user", "--builtin", "architect", "--name", "design")
+    args = ("--scope", "user", "--builtin", role, "--name", "design")
     install(*args, "--no-action", "--apply")
     home = tmp_path / "custom home"
     prompt = home / "prompts/design.md"
@@ -551,12 +641,13 @@ def test_architect_rejects_mixed_delivery_before_writes(
     if revision == "missing":
         prompt.unlink()
     elif revision != "current":
-        fixture = FIXTURES / f"role-prompts/architect-{revision}.txt"
+        fixture = FIXTURES / f"role-prompts/{role}-{revision}.txt"
         prompt.write_bytes(fixture.read_bytes())
     if launcher_kind == "missing":
         launcher.unlink()
-    elif launcher_kind == "base":
-        launcher.write_bytes(BASE_LAUNCHER.read_bytes())
+    elif launcher_kind != "current":
+        versions = {"base": BASE_LAUNCHER, "f5-base": F5_BASE, "f5-retained": F5_RETAINED}
+        launcher.write_bytes(versions[launcher_kind].read_bytes())
 
     def snapshot():
         return {
@@ -573,19 +664,29 @@ def test_architect_rejects_mixed_delivery_before_writes(
         ("--project", project, "--apply"),
     ):
         result = install(*args, *options, expected=1)
-        assert "Architect" in result.stderr and "launcher" in result.stderr
+        assert "launcher" in result.stderr or str(launcher) in result.stderr
         assert snapshot() == before
         assert not list(project.iterdir())
 
 
-def test_repair_missing_retained_launcher_preserves_architect_prompt(install, tmp_path):
-    args = ("--scope", "user", "--no-action")
+@pytest.mark.parametrize(
+    "role,revision",
+    [
+        ("architect", "1414cd1"),
+        ("architect", "f5acba2"),
+        *((role, "current") for role in ("architect", *SPECIALISTS)),
+    ],
+)
+def test_repair_missing_retained_launcher_preserves_prompt(install, tmp_path, role, revision):
+    args = ("--scope", "user", "--no-action", "--builtin", role)
     install(*args, "--apply")
     home = tmp_path / "custom home"
-    prompt = home / "prompts/architect.md"
-    prompt.write_bytes((FIXTURES / "role-prompts/architect-1414cd1.txt").read_bytes())
+    prompt = home / f"prompts/{role}.md"
+    if revision != "current":
+        fixture = FIXTURES / f"role-prompts/{role}-{revision}.txt"
+        prompt.write_bytes(fixture.read_bytes())
     before = prompt.read_bytes(), prompt.stat().st_mtime_ns
-    launcher = home / "bin/codex-architect"
+    launcher = home / f"bin/codex-{role}"
     expected = launcher.read_bytes()
     assert b"RETAIN_ROLE = True\n" in expected
     launcher.unlink()
@@ -594,6 +695,35 @@ def test_repair_missing_retained_launcher_preserves_architect_prompt(install, tm
     install(*args, "--status")
     assert launcher.read_bytes() == expected
     assert (prompt.read_bytes(), prompt.stat().st_mtime_ns) == before
+
+
+@pytest.mark.parametrize("change", ["missing-shortcut", "title", "engine", "edited-launcher"])
+def test_previous_specialist_pair_requires_exact_files_and_command(
+    install, tmp_path, change
+):
+    args = ("--scope", "user", "--builtin", "researcher", "--name", "architect")
+    install(*args, "--no-action", "--apply")
+    home = tmp_path / "custom home"
+    prompt = home / "prompts/architect.md"
+    prompt.write_bytes((FIXTURES / "role-prompts/researcher-f5acba2.txt").read_bytes())
+    launcher = home / "bin/codex-architect"
+    launcher.write_bytes(F5_BASE.read_bytes())
+    shortcut = tmp_path / ".agents/skills/architect/SKILL.md"
+    install(*args, "--no-action", "--status")
+    if change == "missing-shortcut":
+        shortcut.unlink()
+    elif change == "edited-launcher":
+        launcher.write_bytes(launcher.read_bytes() + b"# Custom\n")
+    elif change == "title":
+        args += ("--title", "Other")
+    else:
+        args += ("--engine", "/other/engine")
+    project = tmp_path / "test project"
+    before = {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+    install(*args, "--no-action", "--status", expected=1)
+    install(*args, "--project", project, "--apply", expected=1)
+    assert {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()} == before
+    assert not list(project.iterdir())
 
 
 @pytest.mark.parametrize("snapshot", ["architect-07847f8", "teacher-50a9d98"])

@@ -8,6 +8,8 @@ survive the challenge. Never manufacture an objection to fill a quota.
 # Reconstruct the claim
 
 Read the relevant proposal and any supporting contracts, examples or code.
+Track the user's original success criterion and explicitly approved scope
+changes. Flag any gap even if the proposal meets its narrower guarantee.
 State the strongest fair reading of the guarantee, who relies on it, when
 it applies and what it excludes. Separate commitments from desirable
 properties and assumptions from enforced constraints. If two readings
@@ -18,8 +20,9 @@ matters. If there is no proposal, ask for it.
 
 Start with the claim whose failure would most affect the decision. Reason
 from the proposal independently of the requester's preferred conclusion.
-Choose a plausible boundary case, ordering or failure. Reduce it to a trace
-someone else can replay.
+Choose a plausible boundary case, ordering or failure. Check whether
+components that each keep their own promises can break a shared guarantee
+together. Reduce the case to a trace someone else can replay.
 
 - Establish a reachable initial state. Show why each event is allowed.
 - Compare the resulting observable behavior with the promised outcome.
@@ -48,8 +51,10 @@ If nothing breaks, say what you checked and where confidence ends.
 
 On revision, replay previous traces against the new proposal and actively
 seek a different trace, including one introduced by the fix. Report changes
-under the original IDs, correcting or withdrawing obsolete objections with
-reasons. Give new issues new IDs. Closing one trace proves no general guarantee.
+under the original IDs. Distinguish a fix, an approved scope change and
+an unmet requirement. Explain corrections or withdrawals and flag affected
+conclusions. Give new issues new IDs. Closing one trace proves no general
+guarantee.
 
 # Boundaries
 

@@ -96,7 +96,13 @@ for line in sys.stdin:
         }
         if case == "base":
             reply["result"]["config"]["model_instructions_file"] = "/personal.md"
-        if case == "layer_base":
+        if case == "layer_named":
+            reply["result"]["layers"][0]["config"]["default_permissions"] = "restricted"
+        if case in ("layer_base", "user_base", "disabled_base"):
+            if case == "user_base":
+                reply["result"]["layers"][0]["name"]["type"] = "user"
+            if case == "disabled_base":
+                reply["result"]["layers"][0]["disabledReason"] = "ignored"
             reply["result"]["layers"][0]["config"]["model_instructions_file"] = "/override.md"
         if case in ("catalog_on", "catalog_off"):
             reply["result"]["config"]["features"] = {"skill_catalog_deltas": case == "catalog_on"}
@@ -134,17 +140,33 @@ def requests(project: Path) -> list[dict]:
     ]
 
 
-@pytest.mark.parametrize("slug", [
-    "teacher", "researcher", "challenger", "experimenter", "api-review", "architect"
+BUILTINS = ("architect", "teacher", "researcher", "challenger", "experimenter")
+
+
+def retained_message(prompt: bytes) -> dict:
+    return {
+        "threadId": TID,
+        "items": [{
+            "retention": "alwaysInThread",
+            "item": {
+                "type": "message", "role": "developer",
+                "content": [{"type": "input_text", "text": prompt.decode()}],
+            },
+        }],
+    }
+
+
+@pytest.mark.parametrize("slug,custom", [
+    *((slug, False) for slug in BUILTINS),
+    ("api-review", True), ("architect", True), ("researcher", True),
 ])
-def test_installed_shortcut_opens_one_empty_role_thread(workspace: Path, slug: str):
+def test_installed_shortcut_opens_one_empty_role_thread(
+    workspace: Path, slug: str, custom: bool
+):
     installer = LAUNCHER.parents[1] / "install.py"
     source = workspace / "instructions.md"
     source.write_text("Review the API.")
-    role = (
-        ["--name", slug, "--prompt", source]
-        if slug in {"api-review", "architect"} else ["--builtin", slug]
-    )
+    role = ["--name", slug, "--prompt", source] if custom else ["--builtin", slug]
     subprocess.run(
         [
             sys.executable, "-EsB", installer, "--scope", "project",
@@ -159,11 +181,21 @@ def test_installed_shortcut_opens_one_empty_role_thread(workspace: Path, slug: s
     assert LINK in output and (workspace / "opened").read_text().strip() == LINK
     calls = requests(workspace)
     (start,) = [c["params"] for c in calls if c["method"] == "thread/start"]
-    assert start["config"]["model_instructions_file"] == str(
-        workspace / f".codex/roles/prompts/{slug}.md"
-    )
     (inject,) = [c["params"] for c in calls if c["method"] == "thread/inject_items"]
-    assert inject["items"][0]["content"][0]["text"] == f"Configuration profile: {slug}"
+    prompt = workspace / f".codex/roles/prompts/{slug}.md"
+    config = {"sandbox_mode": "workspace-write", "features.skill_catalog_deltas": True}
+    if custom:
+        config["model_instructions_file"] = str(prompt)
+        assert inject["items"] == [{
+            "type": "message", "role": "developer",
+            "content": [{"type": "input_text", "text": f"Configuration profile: {slug}"}],
+        }]
+    else:
+        assert inject == retained_message(prompt.read_bytes())
+    assert start == {
+        "cwd": str(workspace), "projectId": "right", "threadSource": "user",
+        "ephemeral": False, "config": config,
+    }
     assert not any(c["method"] == "turn/start" for c in calls)
 
 
@@ -213,54 +245,122 @@ def test_linked_architect_bundle(workspace: Path, title: str | None) -> None:
         "sandbox_mode": "workspace-write", "features.skill_catalog_deltas": True,
     }
     assert calls[6]["params"] == {"name": expected, "threadId": TID}
-    prompt = (base / "prompts/architect.md").read_text()
-    assert prompt.count("# Delegation") == 1
+    prompt = (base / "prompts/architect.md").read_bytes()
+    assert prompt.count(b"# Delegation") == 1
     assert calls[7]["method"] == "thread/inject_items"
-    assert calls[7]["params"] == {
-        "threadId": TID,
-        "items": [{
-            "retention": "alwaysInThread",
-            "item": {
-                "type": "message", "role": "developer",
-                "content": [{"type": "input_text", "text": prompt}],
-            },
-        }],
-    }
+    assert calls[7]["params"] == retained_message(prompt)
     assert len(calls) == 8
 
 
-@pytest.mark.parametrize("case", ["base", "layer_base", "reject", "failed_exit", "catalog_off"])
-def test_retained_variant_requires_native_base_and_successful_injection(
-    workspace: Path, monkeypatch: pytest.MonkeyPatch, case: str
-):
-    monkeypatch.setenv("CASE", case)
+def launch_variant(
+    workspace: Path, builtin: str, *, check: bool = False, sandbox: str = "workspace-write"
+) -> subprocess.CompletedProcess[str]:
     extra = workspace / "extra.md"
-    extra.write_bytes(b"Extra instructions.\r\n")
+    extra.write_bytes("Extra instructions.\r\nPrécision  ".encode())
     base = workspace / "variant"
     subprocess.run([
         sys.executable, "-EsB", LAUNCHER.parents[1] / "install.py", "--scope", "custom",
-        "--root", base, "--builtin", "architect", "--name", "design",
+        "--root", base, "--builtin", builtin, "--name", "design", "--sandbox", sandbox,
         "--extra-prompt", extra, "--no-action", "--apply",
     ], check=True)
-    result = subprocess.run([
+    return subprocess.run([
         sys.executable, "-I", base / "bin/codex-design", "--title", "Design",
-        "--engine", workspace.parent / "codex",
+        "--engine", workspace.parent / "codex", *(["--check"] if check else []),
     ], text=True, capture_output=True)
+
+
+@pytest.mark.parametrize("builtin", BUILTINS)
+def test_renamed_builtin_retains_composed_prompt(
+    workspace: Path, monkeypatch: pytest.MonkeyPatch, builtin: str
+):
+    monkeypatch.setenv("CASE", "catalog_off")
+    result = launch_variant(workspace, builtin)
+    assert result.returncode == 0, result.stderr
     calls = requests(workspace)
-    starts = [c["params"] for c in calls if c["method"] == "thread/start"]
-    injections = [c["params"] for c in calls if c["method"] == "thread/inject_items"]
-    assert len(starts) == len(injections) == (0 if case in {"base", "layer_base"} else 1)
-    if case == "catalog_off":
-        assert result.returncode == 0, result.stderr
-        assert starts[0]["config"] == {"sandbox_mode": "workspace-write"}
-        item, = injections[0]["items"]
-        assert item["retention"] == "alwaysInThread"
-        assert item["item"]["content"][0]["text"].encode() == (base / "prompts/design.md").read_bytes()
-        assert (workspace / "opened").read_text().strip() == LINK
-    else:
-        assert result.returncode == 1
-        assert not (workspace / "opened").exists()
-        assert LINK not in result.stdout
+    assert [c["method"] for c in calls[5:]] == [
+        "thread/start", "thread/name/set", "thread/inject_items"
+    ]
+    assert calls[5]["params"]["config"] == {"sandbox_mode": "workspace-write"}
+    assert calls[6]["params"] == {"name": "Design", "threadId": TID}
+    assets = LAUNCHER.parents[2] / "assets"
+    prompt = b"\n\n".join(path.read_bytes() for path in (
+        assets / f"{builtin}.md", assets / "delegation.md", workspace / "extra.md"
+    ))
+    assert calls[7]["params"] == retained_message(prompt)
+    assert (workspace / "opened").read_text().strip() == LINK
+
+
+@pytest.mark.parametrize("check", [False, True])
+@pytest.mark.parametrize("builtin,case,error", [
+    ("architect", "base", "This role requires the native model base"),
+    ("architect", "layer_base", "This role requires the native model base"),
+    ("researcher", "base", "This role requires the native model base"),
+    ("researcher", "layer_base", "This role requires the native model base"),
+    ("teacher", "user_base", "This role requires the native model base"),
+    ("challenger", "named", "named permissions profile"),
+    ("experimenter", "layer_named", "named permissions profile"),
+    ("researcher", "personal", "Preserve read-only access"),
+    ("teacher", "conflict", "Preserve read-only access"),
+])
+def test_retained_preflight_conflicts(
+    workspace: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    builtin: str,
+    case: str,
+    error: str,
+    check: bool,
+):
+    monkeypatch.setenv("CASE", case)
+    result = launch_variant(workspace, builtin, check=check)
+    assert result.returncode == 1
+    assert error in result.stderr
+    calls = requests(workspace)
+    assert calls[-1]["params"] == {"cwd": str(workspace), "includeLayers": True}
+    assert [c["method"] for c in calls] == [
+        "initialize", "initialized", "project/list", "project/list", "config/read",
+    ]
+    assert not (workspace / "opened").exists()
+
+
+def test_retained_check_ignores_disabled_base(
+    workspace: Path, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("CASE", "disabled_base")
+    result = launch_variant(workspace, "teacher", check=True)
+    assert result.returncode == 0, result.stderr
+    assert [c["method"] for c in requests(workspace)] == [
+        "initialize", "initialized", "project/list", "project/list", "config/read",
+    ]
+    assert not (workspace / "opened").exists()
+
+
+def test_retained_read_only_profile(workspace: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("CASE", "readonly")
+    result = launch_variant(workspace, "challenger", sandbox="read-only")
+    assert result.returncode == 0, result.stderr
+    calls = requests(workspace)
+    assert calls[5]["params"]["config"] == {
+        "sandbox_mode": "read-only", "features.skill_catalog_deltas": True,
+    }
+    assert calls[7]["params"] == retained_message(
+        (workspace / "variant/prompts/design.md").read_bytes()
+    )
+
+
+@pytest.mark.parametrize("builtin", ["architect", "experimenter"])
+@pytest.mark.parametrize("case", ["reject", "failed_exit", "sandbox"])
+def test_retained_failure_never_retries_or_opens(
+    workspace: Path, monkeypatch: pytest.MonkeyPatch, builtin: str, case: str
+):
+    monkeypatch.setenv("CASE", case)
+    result = launch_variant(workspace, builtin)
+    assert result.returncode == 1
+    assert not (workspace / "opened").exists()
+    assert LINK not in result.stdout
+    methods = [c["method"] for c in requests(workspace)]
+    assert methods.count("thread/start") == 1
+    assert methods.count("thread/inject_items") == (0 if case == "sandbox" else 1)
+    assert "turn/start" not in methods
 
 
 def test_title_still_required_for_other_roles(workspace: Path) -> None:

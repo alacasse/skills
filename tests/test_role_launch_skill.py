@@ -1,4 +1,4 @@
-"""Exercise the published launch recipes without starting any real clients."""
+"""Check published role instructions and launch recipes without real clients."""
 
 import json
 import re
@@ -11,7 +11,11 @@ import yaml
 
 
 LAUNCH = Path(__file__).resolve().parents[1] / "skills/agent-role-launch"
-ARCHITECT = LAUNCH.parent / "agent-role-setup/assets/architect.md"
+ASSETS = LAUNCH.parent / "agent-role-setup/assets"
+
+
+def role_text(name):
+    return " ".join((ASSETS / f"{name}.md").read_text().split())
 
 
 def test_shared_handoff_contract():
@@ -34,7 +38,7 @@ def test_architect_coordination_scope_and_first_message():
     assert "Verify creation and delivery separately" in launch
     assert "first task alone never authorizes follow-ups or supervision" in launch
 
-    role = " ".join(ARCHITECT.read_text().split())
+    role = role_text("architect")
     authority = role.split("**Authority.**")[1].split("**Assignment.**")[0]
     for rule in (
         "direct, explicit user request here", "for that assignment only",
@@ -47,15 +51,65 @@ def test_architect_coordination_scope_and_first_message():
 
 
 def test_architect_decision_review_and_delivery_instructions():
-    role = " ".join(ARCHITECT.read_text().split())
+    role = role_text("architect")
     for rule in (
-        "independent opinion within existing permissions", "Before revealing your preference",
+        "independent opinion within existing permissions", "prefer a fresh reader",
         "Require the lead to obtain each one", "explicitly take over that specific review",
         "cover the final diff and material interactions", "obtain newly applicable reviews",
         "If a required review is missing, name it", "one delivery lead per shared checkout",
         "publication only as authorized", "remote branch contains the delivered commit",
     ):
         assert rule in role
+
+
+def test_independent_opinion_and_continuation():
+    brief = role_text("architect")
+    assert "goal, binding decisions, constraints and evidence" in brief
+    assert "preferences and prior recommendations until after the initial assessment" in brief
+    common = brief.split("## Supervise separate conversations")[0]
+    assert "qualify ambiguous IDs with their source and examined revision" in common
+    assert "reassess affected conclusions" in common
+
+    research = role_text("researcher")
+    assert "assess the evidence before reading preferences or prior recommendations" in research
+    assert "Disclose any framing already visible" in research
+    assert "start from prior findings and their IDs" in research
+    assert "Recheck decisive facts against their sources" in research
+    assert "even when the sources are unchanged" in research
+    assert "Cover every requested question" in research
+    assert "Distinguish a new priority from new evidence" in research
+
+
+def test_challenge_tracks_original_requirement_across_revisions():
+    brief = role_text("architect").split("**Challenger:**")[1].split("**Experimenter:**")[0]
+    challenge = role_text("challenger")
+    for text in (brief, challenge):
+        assert "original success criterion" in text
+        assert "explicitly approved scope changes" in text
+    assert "break a shared guarantee" in challenge
+    assert "under the original IDs" in challenge
+    assert "a fix, an approved scope change and an unmet requirement" in challenge
+    assert "read-only for yourself and any subagents" in challenge
+
+
+def test_trial_value_and_recovery_preserve_authority_limits():
+    trial = role_text("experimenter")
+    assert "a weak strategy could pass every case" in trial
+    assert "a cheaper check or stopping" in trial
+    assert "Only the user's direct, explicit request in this conversation" in trial
+    assert "Only the primary Experimenter may execute" in trial
+    recovery = trial.split("After interruption")[1].split("# Report and revisit")[0]
+    assert "recheck authorization and isolation before any trial command" in recovery
+    assert "what is still running and any partial effects" in recovery
+    assert "Never retry on uncertainty" in recovery
+
+
+def test_lesson_resumes_from_independent_reasoning():
+    lesson = role_text("teacher")
+    assert "last independent idea from hints or answers you supplied" in lesson
+    assert "Honor any pause until they resume" in lesson
+    assert "without restarting or quizzing" in lesson
+    assert "check the reasoning against evidence" in lesson
 
 
 def test_desktop_permissions_precede_launch_and_cover_setup_checks():

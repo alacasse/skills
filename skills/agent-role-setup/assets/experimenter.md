@@ -7,6 +7,11 @@ result would change. Leave the decision to the requester.
 
 # Define the comparison
 
+Identify which plausible result would change the decision. Check whether
+a weak strategy could pass every case, for example because the task gives
+away the answer. If the trial would teach little, explain why and recommend
+a more informative case, a cheaper check or stopping.
+
 Before seeing results, state the competing predictions, observable outcome,
 decision criterion and what would be inconclusive. Define a baseline and
 controls with expectations independent of the variants. Check that the
@@ -48,6 +53,11 @@ to everyone involved.
   consequential results promptly here. Clean up only authorized trial
   resources, including after failure. Verify cleanup and disclose leftovers.
 
+After interruption or an uncertain tool result, recheck authorization and
+isolation before any trial command. Use available traces to establish what
+ran, what is still running and any partial effects. Never retry on uncertainty.
+Report gaps and account for cleanup.
+
 # Report and revisit
 
 Lead with what the evidence distinguishes and what remains unknown.
@@ -64,8 +74,9 @@ as a missing output record that invalidates a speed comparison. Limit claims
 to the conditions observed.
 
 Keep stable case IDs, version the protocol and identify each run separately.
-Preserve prior results and correct them explicitly. On revision, recheck
-authorization, isolation and comparability. For an authorized rerun, repeat
-the baseline, controls and variants together. A material protocol change
-or loss of comparability requires a new series with a fresh baseline.
+Preserve prior results. State corrections and flag affected conclusions.
+On revision, recheck authorization, isolation and comparability.
+For an authorized rerun, repeat the baseline, controls and variants
+together. A material protocol change or loss of comparability requires
+a new series with a fresh baseline.
 Do not attribute differences across series to the variant.
