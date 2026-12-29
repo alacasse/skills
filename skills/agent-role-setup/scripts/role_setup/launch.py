@@ -18,6 +18,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 ENGINE = "/usr/lib/chatgpt/resources/codex"
+RETAIN_ROLE = False
 
 
 def role_location() -> tuple[Path, str]:
@@ -32,7 +33,7 @@ def role_location() -> tuple[Path, str]:
     return launcher.parent.parent, slug
 
 
-def load_profile(base: Path, slug: str) -> dict[str, str]:
+def load_profile(base: Path, slug: str) -> tuple[dict[str, str], str]:
     with (base / f"{slug}.config.toml").open("rb") as file:
         profile = tomllib.load(file)
     # Translate only understood fields. Never fall back to the default prompt.
@@ -45,9 +46,10 @@ def load_profile(base: Path, slug: str) -> dict[str, str]:
     prompt = (base / profile["model_instructions_file"]).resolve(strict=True)
     if not prompt.is_relative_to(base.resolve()) or not prompt.is_file():
         raise ValueError(f"Role prompt escapes installation: {prompt}")
-    if not prompt.read_text(encoding="utf-8").strip():
+    text = prompt.read_bytes().decode("utf-8")
+    if not text.strip():
         raise ValueError(f"Empty role prompt: {prompt}")
-    return {**profile, "model_instructions_file": str(prompt)}
+    return {**profile, "model_instructions_file": str(prompt)}, text
 
 
 def check_permissions(settings: dict[str, Any], sandbox: str) -> None:
@@ -115,6 +117,7 @@ class AppServer:
         cwd: Path,
         profile: dict[str, str],
         *,
+        prompt: str,
         title: str,
         slug: str,
         check: bool = False,
@@ -131,12 +134,21 @@ class AppServer:
                 f"{json.dumps(matches, ensure_ascii=False)}"
             )
         config = await self.request("config/read", cwd=str(cwd), includeLayers=True)
+
         # RPC overrides outrank project configuration, unlike native CLI profiles.
-        check_permissions(config["config"], profile["sandbox_mode"])
+        def check_settings(settings: dict[str, Any]) -> None:
+            check_permissions(settings, profile["sandbox_mode"])
+            if RETAIN_ROLE and settings.get("model_instructions_file") is not None:
+                raise ValueError(
+                    "Architect requires the native model base. "
+                    "Resolve model_instructions_file first."
+                )
+
+        check_settings(config["config"])
         for layer in config["layers"]:
             if layer.get("disabledReason"):
                 continue
-            check_permissions(layer["config"], profile["sandbox_mode"])
+            check_settings(layer["config"])
             if layer["name"]["type"] == "project":
                 for key in (*profile, "default_permissions"):
                     if key in layer["config"] and layer["config"][key] != profile.get(
@@ -149,9 +161,11 @@ class AppServer:
         if check:
             return None
 
-        # Match Desktop's catalog format before the marker persists it.
-        # Leave an explicit opt-out in effect and the role profile unchanged.
+        # CLI profiles still select a base file. The retained Desktop role
+        # leaves the model base and independent developer instructions intact.
         thread_config: dict[str, Any] = dict(profile)
+        if RETAIN_ROLE:
+            del thread_config["model_instructions_file"]
         features = config["config"].get("features", {})
         if features.get("skill_catalog_deltas") is not False:
             thread_config["features.skill_catalog_deltas"] = True
@@ -181,11 +195,19 @@ class AppServer:
         await self.request("thread/name/set", threadId=tid, name=title)
         # Naming alone leaves an empty resume without the initial turn context
         # (notably effort and V2 subagents). Persist it without starting a turn.
-        marker = {"type": "input_text", "text": f"Configuration profile: {slug}"}
+        text = prompt if RETAIN_ROLE else f"Configuration profile: {slug}"
+        message = {
+            "type": "message",
+            "role": "developer",
+            "content": [{"type": "input_text", "text": text}],
+        }
+        item = (
+            {"item": message, "retention": "alwaysInThread"} if RETAIN_ROLE else message
+        )
         await self.request(
             "thread/inject_items",
             threadId=tid,
-            items=[{"type": "message", "role": "developer", "content": [marker]}],
+            items=[item],
         )
         return f"codex://threads/{tid}"
 
@@ -246,13 +268,14 @@ async def create_thread(
     project_id: str | None,
 ) -> str | None:
     home = Path(os.environ.get("CODEX_HOME") or "~/.codex").expanduser().resolve()
-    profile = load_profile(base, slug)
+    profile, prompt = load_profile(base, slug)
     if not Path(engine).is_absolute():
         raise ValueError("--engine must be an absolute path")
     async with app_server(home, engine=engine, verbose=verbose) as server:
         return await server.prepare(
             Path.cwd().resolve(),
             profile,
+            prompt=prompt,
             title=title,
             slug=slug,
             check=check,

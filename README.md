@@ -158,6 +158,12 @@ Architect is the default.
 | `--builtin researcher` | `$researcher` | `codex --profile researcher` |
 | `--builtin teacher` | `$teacher` | `codex --profile teacher` |
 
+On Linux Desktop, a newly installed built-in Architect keeps the native model
+instructions and adds the role as a retained developer message in the primary
+chat. The CLI profile still uses the role as its base. Existing shortcuts and
+other roles keep their delivery method. See the [Codex guide](skills/agent-role-setup/references/codex.md)
+for server requirements and snapshot behavior.
+
 Codex remains the default when `--target` is omitted. Its Linux Desktop
 launcher uses experimental [app-server](https://learn.chatgpt.com/docs/app-server)
 operations, Git, `xdg-open` and the registered `codex://` handler. See the

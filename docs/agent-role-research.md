@@ -21,7 +21,7 @@ leading candidates. No role was evaluated in a controlled comparison.
   coding, prototypes and tests to ordinary Codex chats and verifies the
   results. A codebase investigator answers bounded questions about existing
   code; a diff reviewer looks for regressions in changes. Neither needs to
-  be a new primary conversation. See the [implementation boundary](../skills/agent-role-setup/assets/architect.md#codex-delegation).
+  be a new primary conversation. See the [implementation boundary](../skills/agent-role-setup/assets/architect.md#artifacts-and-execution).
 - **L2 — General criticism was already covered too.** Architect weighs
   alternatives and failure modes. [Researcher](../skills/agent-role-setup/assets/researcher.md)
   seeks contrary evidence and revises findings. [Teacher](../skills/agent-role-setup/assets/teacher.md)

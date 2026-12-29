@@ -433,6 +433,7 @@ def test_edited_personal_teacher_skill_is_not_reused(install, tmp_path, legacy):
         ("architect", "1864a8c"),
         ("architect", "d9f645a"),
         ("architect", "7f2f28e"),
+        ("architect", "f7c8d31"),
         ("challenger", "7f2f28e"),
         ("researcher", "7f2f28e"),
         ("teacher", "7f2f28e"),

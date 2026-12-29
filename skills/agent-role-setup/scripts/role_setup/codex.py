@@ -18,12 +18,14 @@ from .project_exclude import TARGET, inspect_git
 SHARED = Path("role-setup/environment.toml")
 # Immutable fingerprints of previously generated files, never installation sources.
 PREVIOUS_LAUNCHERS = {
+    "37c64f53f1659c083c8abe523b1c2dfc4e01e8e8130ebbb99d99e0e3220427de": "profile marker",
     "70b52234b3e04f41a5b40b300126a8e3ffb0ea33c93f82942225b3c2e1b3b338": "pre-catalog",
     "e6855b988300a4268789021aab6299a8429de11f2f05605ccbe3f7e098da8885": "title required",
 }
 # Base prompt sizes and digests. Match any requested extras separately.
 PREVIOUS_PROMPTS = {
     "architect": (
+        (16287, "2557d42c7966fea26507d289133237579c1226402b5e772d833e4479b7ff43af"),
         (13001, "1e5ca4cca3383789dd8ff8c60267c7856e7ce869238d20ad9462ff9c3f739aa3"),
         (11307, "4aa038437e283de5f8950b773d81ab449910f3c8c0580aa3eeccf0f01f2a942b"),
         (9936, "b04d708421e2d4525f8091b12491368eac2fc97489d1a15c081f89a89231936a"),
@@ -98,6 +100,18 @@ def validate(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
         parser.error("Use an absolute engine path")
 
 
+def launcher_script(builtin: str | None) -> bytes:
+    # Bind the delivery method to the selected source, never the editable
+    # title, slug or prompt. Desktop actions also run this file directly.
+    script = Path(__file__).with_name("launch.py").read_bytes()
+    if builtin != "architect":
+        return script
+    flag = b"RETAIN_ROLE = False\n"
+    if script.count(flag) != 1:
+        raise ValueError("Cannot configure the Architect Desktop launcher")
+    return script.replace(flag, b"RETAIN_ROLE = True\n")
+
+
 def role_files(args, base: Path, skills: Path) -> tuple[dict[Path, bytes], str]:
     slug = args.name
     prompt = role_prompt(args)
@@ -120,6 +134,7 @@ def role_files(args, base: Path, skills: Path) -> tuple[dict[Path, bytes], str]:
     skill_path = checked(skills / slug / "SKILL.md")
     prompt_path = checked(base / "prompts" / f"{slug}.md")
     skill = launch_skill(args, command, location)
+    previous_snapshot = False
     if skill_path.exists():
         installed = skill_path.read_bytes()
         older_shortcut = installed != skill and previous_shortcut(
@@ -135,10 +150,23 @@ def role_files(args, base: Path, skills: Path) -> tuple[dict[Path, bytes], str]:
             ):
                 print("preserve previous prompt", prompt_path)
                 prompt = previous
+                previous_snapshot = True
+
+    script = launcher_script(args.builtin)
+    if checked(launcher).exists():
+        installed = launcher.read_bytes()
+        version = PREVIOUS_LAUNCHERS.get(hashlib.sha256(installed).hexdigest())
+        if version:
+            if args.builtin == "architect" and not previous_snapshot:
+                raise ValueError(
+                    "Cannot pair the new Architect prompt with a previous launcher"
+                )
+            print("preserve previous launcher", version, launcher)
+            script = installed
     return {
         base / f"{slug}.config.toml": profile.encode(),
         prompt_path: prompt,
-        launcher: Path(__file__).with_name("launch.py").read_bytes(),
+        launcher: script,
         skill_path: skill,
     }, command
 
@@ -370,15 +398,6 @@ def install(args) -> int:
         base = args.root.expanduser().absolute()
         skills = base / "skills"
     files, command = role_files(args, base, args.skills_dir or skills)
-    # Adding an action can reuse an unmodified previous launcher. Never
-    # replace it or accept a locally edited script as a generated snapshot.
-    launcher = checked(base / "bin" / f"codex-{args.name}")
-    if launcher.exists():
-        previous = launcher.read_bytes()
-        version = PREVIOUS_LAUNCHERS.get(hashlib.sha256(previous).hexdigest())
-        if version:
-            print("preserve previous launcher", version, launcher)
-            files[launcher] = previous
     pending = pending_files(files)
     extension = git = None
     if not args.no_action:

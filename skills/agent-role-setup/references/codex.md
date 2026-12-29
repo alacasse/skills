@@ -1,6 +1,5 @@
 # Codex profiles and Linux Desktop actions
 
-The role replaces the base instructions in new profile chats.
 Architect is the default. For other roles, add `--builtin challenger`,
 `--builtin experimenter`, `--builtin researcher` or `--builtin teacher` to
 each preview, install and status command. On Linux Desktop, guide the user
@@ -8,6 +7,21 @@ through Run with the selected title. For example, Experimenter uses
 **Run: Experimenter** or `$experimenter`. With a personal CLI profile,
 use `codex --profile challenger`, `codex --profile experimenter`,
 `codex --profile researcher` or `codex --profile teacher`.
+
+New Linux Desktop launchers for the built-in Architect, including renamed
+variants, keep the model's native base and independent developer instructions.
+They send the full role and any extras as one retained developer message
+(`thread/inject_items` with `alwaysInThread`). The message stays with the
+parent on resume. Subagents can see references in shared history, so state
+the task, limits and reporting instructions in every assignment.
+An active `model_instructions_file` conflicts with this launch. If the server
+rejects retention, stop and report the failure. A thread may already exist.
+Never relaunch automatically. A successful `--check` tests no injection.
+
+Personal CLI profiles, including `codex --profile architect`, still use the
+role as the base. Other Desktop roles and complete custom prompts keep that
+behavior even when named `architect`. Existing snapshots keep their launchers.
+Use a fresh installation or a distinct name and title for the new behavior.
 
 Bundled roles default to a `workspace-write` sandbox. Challenger's read-only
 scope, Experimenter's protocol-only default and Researcher's read-only
@@ -164,11 +178,12 @@ helps prevent mistakes. Environment variables do not authenticate a caller.
 Review older launch skills for this guard before sharing a workspace.
 
 A user explicitly requesting a new chat can also invoke the launch skill
-(e.g. `$architect`) in Codex. The launcher creates a named thread, persists a
-profile marker, closes its server, then opens the printed link. Reuse that
+(e.g. `$architect`) in Codex. The launcher creates a named thread, persists the
+retained role or a profile marker, closes its server, then opens the printed
+link. Reuse that
 link if opening fails to avoid duplicate chats.
 
-The launcher itself never sends a message. New shortcuts supply the guarded
+The launcher itself never starts a user turn. New shortcuts supply the guarded
 command to the separately installed `agent-role-launch` skill for all roles.
 Ask for an empty chat or explicitly request a first task. Buttons and new
 shortcuts without the launch skill leave the first message to the user.

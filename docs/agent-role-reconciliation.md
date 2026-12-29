@@ -29,7 +29,7 @@ change does not upgrade installed snapshots or a downstream pin.
 `agent-role-setup` generates the profile, prompt, launcher and shortcut.
 `agent-role-launch` owns consent, destination selection and delivery.
 Shortcuts supply the guarded command, not another copy of the handoff rules.
-Desktop buttons and the Python launcher never send a message. On Desktop,
+Desktop buttons and the Python launcher never start a user turn. On Desktop,
 only a successful launch's returned thread ID can receive its task. Never
 infer authorization from another thread. Keep host checks, permissions,
 project selection and the prohibition on simulated Codex variables intact.

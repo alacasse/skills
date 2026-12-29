@@ -94,6 +94,10 @@ for line in sys.stdin:
                 "config": {"sandbox_mode": "read-only"} if case in ("conflict", "personal", "readonly") else {},
             }],
         }
+        if case == "base":
+            reply["result"]["config"]["model_instructions_file"] = "/personal.md"
+        if case == "layer_base":
+            reply["result"]["layers"][0]["config"]["model_instructions_file"] = "/override.md"
         if case in ("catalog_on", "catalog_off"):
             reply["result"]["config"]["features"] = {"skill_catalog_deltas": case == "catalog_on"}
     if method == "thread/start":
@@ -130,12 +134,17 @@ def requests(project: Path) -> list[dict]:
     ]
 
 
-@pytest.mark.parametrize("slug", ["teacher", "api-review"])
+@pytest.mark.parametrize("slug", [
+    "teacher", "researcher", "challenger", "experimenter", "api-review", "architect"
+])
 def test_installed_shortcut_opens_one_empty_role_thread(workspace: Path, slug: str):
     installer = LAUNCHER.parents[1] / "install.py"
     source = workspace / "instructions.md"
     source.write_text("Review the API.")
-    role = ["--builtin", slug] if slug == "teacher" else ["--name", slug, "--prompt", source]
+    role = (
+        ["--name", slug, "--prompt", source]
+        if slug in {"api-review", "architect"} else ["--builtin", slug]
+    )
     subprocess.run(
         [
             sys.executable, "-EsB", installer, "--scope", "project",
@@ -153,6 +162,8 @@ def test_installed_shortcut_opens_one_empty_role_thread(workspace: Path, slug: s
     assert start["config"]["model_instructions_file"] == str(
         workspace / f".codex/roles/prompts/{slug}.md"
     )
+    (inject,) = [c["params"] for c in calls if c["method"] == "thread/inject_items"]
+    assert inject["items"][0]["content"][0]["text"] == f"Configuration profile: {slug}"
     assert not any(c["method"] == "turn/start" for c in calls)
 
 
@@ -198,13 +209,58 @@ def test_linked_architect_bundle(workspace: Path, title: str | None) -> None:
     assert result.stdout.splitlines()[0] == f"{expected} — {LINK}"
     assert (workspace / "opened").read_text().strip() == LINK
     calls = requests(workspace)
-    assert calls[5]["params"]["config"]["model_instructions_file"] == str(
-        base / "prompts/architect.md"
-    )
+    assert calls[5]["params"]["config"] == {
+        "sandbox_mode": "workspace-write", "features.skill_catalog_deltas": True,
+    }
     assert calls[6]["params"] == {"name": expected, "threadId": TID}
-    assert calls[7]["params"]["items"][0]["content"][0]["text"] == (
-        "Configuration profile: architect"
-    )
+    prompt = (base / "prompts/architect.md").read_text()
+    assert prompt.count("# Delegation") == 1
+    assert calls[7]["method"] == "thread/inject_items"
+    assert calls[7]["params"] == {
+        "threadId": TID,
+        "items": [{
+            "retention": "alwaysInThread",
+            "item": {
+                "type": "message", "role": "developer",
+                "content": [{"type": "input_text", "text": prompt}],
+            },
+        }],
+    }
+    assert len(calls) == 8
+
+
+@pytest.mark.parametrize("case", ["base", "layer_base", "reject", "failed_exit", "catalog_off"])
+def test_retained_variant_requires_native_base_and_successful_injection(
+    workspace: Path, monkeypatch: pytest.MonkeyPatch, case: str
+):
+    monkeypatch.setenv("CASE", case)
+    extra = workspace / "extra.md"
+    extra.write_bytes(b"Extra instructions.\r\n")
+    base = workspace / "variant"
+    subprocess.run([
+        sys.executable, "-EsB", LAUNCHER.parents[1] / "install.py", "--scope", "custom",
+        "--root", base, "--builtin", "architect", "--name", "design",
+        "--extra-prompt", extra, "--no-action", "--apply",
+    ], check=True)
+    result = subprocess.run([
+        sys.executable, "-I", base / "bin/codex-design", "--title", "Design",
+        "--engine", workspace.parent / "codex",
+    ], text=True, capture_output=True)
+    calls = requests(workspace)
+    starts = [c["params"] for c in calls if c["method"] == "thread/start"]
+    injections = [c["params"] for c in calls if c["method"] == "thread/inject_items"]
+    assert len(starts) == len(injections) == (0 if case in {"base", "layer_base"} else 1)
+    if case == "catalog_off":
+        assert result.returncode == 0, result.stderr
+        assert starts[0]["config"] == {"sandbox_mode": "workspace-write"}
+        item, = injections[0]["items"]
+        assert item["retention"] == "alwaysInThread"
+        assert item["item"]["content"][0]["text"].encode() == (base / "prompts/design.md").read_bytes()
+        assert (workspace / "opened").read_text().strip() == LINK
+    else:
+        assert result.returncode == 1
+        assert not (workspace / "opened").exists()
+        assert LINK not in result.stdout
 
 
 def test_title_still_required_for_other_roles(workspace: Path) -> None:

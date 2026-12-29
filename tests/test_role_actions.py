@@ -404,3 +404,35 @@ def test_symlink_replacement_before_mutation_is_rejected(repo):
     with pytest.raises(ValueError, match="symlink"):
         entry.add()
     assert unrelated.read_text() == "preserve"
+
+
+def test_previous_architect_launcher_requires_a_matching_old_snapshot(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("CODEX_HOME", str(home))
+    args = SimpleNamespace(
+        scope="user", target="codex", builtin="architect", name="architect",
+        title="Architect", sandbox="workspace-write", extra_prompt=[], skills_dir=None,
+        project=tmp_path / "project", engine=codex.ENGINE, environment=None,
+        all_projects=False, no_action=True, apply=True, status=False,
+    )
+    args.project.mkdir()
+    assert codex.install(args) == 0
+    launcher = home / "bin/codex-architect"
+    prompt = home / "prompts/architect.md"
+    old_script = b"# old profile launcher\n"
+    monkeypatch.setitem(
+        codex.PREVIOUS_LAUNCHERS, hashlib.sha256(old_script).hexdigest(), "profile marker"
+    )
+    launcher.write_bytes(old_script)
+    args.no_action = False
+    with pytest.raises(ValueError, match="previous launcher"):
+        codex.install(args)
+    assert not (args.project / TARGET).exists()
+
+    old_prompt = Path(__file__).parent / "fixtures/role-prompts/architect-f7c8d31.txt"
+    prompt.write_bytes(old_prompt.read_bytes())
+    assert codex.install(args) == 0
+    assert launcher.read_bytes() == old_script
+    assert prompt.read_bytes() == old_prompt.read_bytes()
+    assert "bin/codex-architect" in (args.project / TARGET).read_text()
