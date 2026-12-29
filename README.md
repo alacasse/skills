@@ -38,7 +38,9 @@ The CLI installs each skill under its own name in the selected agent. Add `--glo
 ## Set up a primary conversation role
 
 [Architect](skills/agent-role-setup/assets/architect.md) explores tradeoffs
-with you. It can delegate research on standards and industry practice, check
+with you. For costly or hard-to-reverse choices, it seeks an independent
+opinion when that could change the decision and permissions allow it.
+It can delegate research on standards and industry practice, check
 sources and maintain requested documentation on disk. It can also produce
 diagrams, prototypes and interface skeletons within the scope you request.
 Approving a design leaves production implementation for an explicit
@@ -280,16 +282,24 @@ For example, the following requests grant different scopes.
   assign the work, monitor the results and follow up on gaps. Keep this
   review read-only.” Architect can choose suitable installed roles, such
   as Researcher for the provider's contract and Challenger for a failure
-  scenario. It can reuse a relevant conversation or start a new one.
+  scenario for this assignment.
+- “For this conversation, open and supervise the implementation chats you
+  need for retry changes I request. Send assignments and follow up on gaps.”
+  Later, “Implement the retry cap” can use that permission without another
+  coordination request. “Would a cap help?” still calls for discussion.
 
-Architect shares the assignments and links, checks the evidence and brings
-the decision back to you. Supervision lasts through verification during the
-active turn. Consent covers only this assignment and remains subject to
-each tool's rules. A design review grants no permission to install roles,
-switch clients or implement the proposal. A request from another chat
-grants no authority here.
-Monitoring alone allows no messages. If you narrow or withdraw consent,
-Architect stops the affected actions and reports work already sent.
+Architect can reuse a relevant chat or start a new one where authorized.
+It shares assignments and links, checks evidence and brings decisions back
+to you. Supervision runs only during the active turn. Each operation remains
+subject to the tool's rules. Monitoring alone allows no messages. If you
+narrow or withdraw permission, Architect stops affected actions and reports
+work already sent. A request from another chat grants no authority here.
+
+Coordination alone never approves implementation, installation, publication,
+client changes or trials. Each implementation lead obtains the applicable
+independent reviews unless Architect explicitly takes over a specific one.
+Architect checks coverage of the final changes and their interactions,
+flags missing reviews and coordinates authorized delivery.
 
 ### Request an experiment
 

@@ -22,7 +22,13 @@ PREVIOUS_LAUNCHERS = {
     "70b52234b3e04f41a5b40b300126a8e3ffb0ea33c93f82942225b3c2e1b3b338": "pre-catalog",
     "e6855b988300a4268789021aab6299a8429de11f2f05605ccbe3f7e098da8885": "title required",
 }
-# Base prompt sizes and digests. Match any requested extras separately.
+# Prompt sizes and digests by Desktop delivery. Match requested extras separately.
+PREVIOUS_RETAINED_PROMPTS = {
+    "architect": (
+        (12458, "1dbf651dd0aea1f18fed75e747a99f02c56a42bfa5c4cd4e8918a2014cae7359"),
+    ),
+}
+# These snapshots and LEGACY_PROMPTS replaced the model base.
 PREVIOUS_PROMPTS = {
     "architect": (
         (16287, "2557d42c7966fea26507d289133237579c1226402b5e772d833e4479b7ff43af"),
@@ -134,7 +140,7 @@ def role_files(args, base: Path, skills: Path) -> tuple[dict[Path, bytes], str]:
     skill_path = checked(skills / slug / "SKILL.md")
     prompt_path = checked(base / "prompts" / f"{slug}.md")
     skill = launch_skill(args, command, location)
-    previous_snapshot = False
+    previous_delivery = None
     if skill_path.exists():
         installed = skill_path.read_bytes()
         older_shortcut = installed != skill and previous_shortcut(
@@ -145,24 +151,35 @@ def role_files(args, base: Path, skills: Path) -> tuple[dict[Path, bytes], str]:
             skill = installed
         if installed == skill and args.builtin and prompt_path.exists():
             previous = prompt_path.read_bytes()
-            if previous != prompt and previous_prompt(
-                args, previous, older_shortcut=older_shortcut
-            ):
+            if previous != prompt:
+                previous_delivery = previous_prompt(
+                    args, previous, older_shortcut=older_shortcut
+                )
+            if previous_delivery:
                 print("preserve previous prompt", prompt_path)
                 prompt = previous
-                previous_snapshot = True
 
     script = launcher_script(args.builtin)
+    previous_launcher = None
     if checked(launcher).exists():
         installed = launcher.read_bytes()
-        version = PREVIOUS_LAUNCHERS.get(hashlib.sha256(installed).hexdigest())
-        if version:
-            if args.builtin == "architect" and not previous_snapshot:
-                raise ValueError(
-                    "Cannot pair the new Architect prompt with a previous launcher"
-                )
-            print("preserve previous launcher", version, launcher)
+        previous_launcher = PREVIOUS_LAUNCHERS.get(hashlib.sha256(installed).hexdigest())
+        if previous_launcher:
             script = installed
+    if args.builtin == "architect":
+        if previous_delivery == "base" and not previous_launcher:
+            raise ValueError(
+                f"Architect base prompt requires its previous launcher: {launcher}. "
+                "Restore the matching pair or select a new --name."
+            )
+        if previous_delivery != "base" and previous_launcher:
+            raise ValueError(
+                "Architect requires a recognized base prompt to reuse a "
+                f"previous launcher: {launcher}. "
+                "Restore the matching pair or select a new --name."
+            )
+    if previous_launcher:
+        print("preserve previous launcher", previous_launcher, launcher)
     return {
         base / f"{slug}.config.toml": profile.encode(),
         prompt_path: prompt,
@@ -228,18 +245,20 @@ run, offer the configured Desktop action.
 """.encode()
 
 
-def previous_prompt(args, installed: bytes, *, older_shortcut: bool = False) -> bool:
+def previous_prompt(args, installed: bytes, *, older_shortcut: bool = False) -> str | None:
+    """Return the Desktop delivery of an exact previous snapshot, if recognized."""
     candidates = PREVIOUS_PROMPTS.get(args.builtin, ())
     if older_shortcut and args.builtin in LEGACY_PROMPTS:
         candidates += (LEGACY_PROMPTS[args.builtin],)
-    for size, digest in candidates:
+    retained = PREVIOUS_RETAINED_PROMPTS.get(args.builtin, ())
+    for size, digest in candidates + retained:
         if hashlib.sha256(installed[:size]).hexdigest() != digest:
             continue
         if installed[size:] == b"".join(
             b"\n\n" + read_prompt(path) for path in args.extra_prompt
         ):
-            return True
-    return False
+            return "retained" if (size, digest) in retained else "base"
+    return None
 
 
 def previous_shortcut(args, command: str, location: str, installed: bytes) -> bool:

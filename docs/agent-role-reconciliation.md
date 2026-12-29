@@ -22,6 +22,7 @@ change does not upgrade installed snapshots or a downstream pin.
 | Run action, new chat request, title or topic alone | One new conversation in the requested role and project, with no first turn. The original conversation keeps its role. |
 | Open a role and give it an explicit task | Open once and pass only the authorized task, at most once, through the verified destination's supported mechanism. |
 | In this chat, ask Architect to use the sessions needed for a defined assignment and supervise their work | Choose useful installed roles without requiring a list. Reuse relevant conversations, launch new ones as needed and follow the results through verification during the active turn. Send briefs and follow-ups only as covered by the user's request and each tool's rules. |
+| Directly authorize Architect in Codex to coordinate later tasks in this conversation | Reuse that authority here only for covered tasks and operations. Check the underlying work and each tool's requirements separately. Supervise only during the active turn. |
 | Permission covers only part of the work, is withdrawn, or the assignment expands | Stay within the remaining scope. Ask only for missing authorization before taking an uncovered action. |
 | Message delivery is unavailable | Return the existing link and task for manual entry when possible. Never substitute a regular chat. |
 | Creation or delivery is uncertain | Inspect the existing result if possible. Report uncertainty; do not resend or relaunch. |

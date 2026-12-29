@@ -108,6 +108,12 @@ name the affected projects and what still needs attention.
   Give the walkthrough even when the older shortcut lacks it. Treat an
   upgrade as a separate request. Route managed links to their installer.
   Preserve local edits and report mismatches.
+- For built-in Architect, the prompt and Desktop launcher must use the same
+  delivery method. If a prompt that replaced the model base has lost its
+  launcher, or the pair is incompatible, preview, `--apply` and `--status`
+  report a conflict before writing. Restore the matching pair from a trusted
+  backup or choose a new name and title. Setup can recreate a missing launcher
+  for a recognized retained-message prompt.
 - For a new project after a bulk install, offer to add just that project.
   A new local action is independent of the shared environment. Rerun bulk
   setup only for a request covering all eligible projects.
