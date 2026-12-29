@@ -28,6 +28,7 @@ SPECIALIST_OR_CUSTOM_BASE = "64e3dedf272c732e3323fd49fdbaf7983f6d595885751a0b81d
 # Prompt sizes and digests by Desktop delivery. Match requested extras separately.
 PREVIOUS_RETAINED_PROMPTS = {
     "architect": (
+        (15259, "752aaf1e818f15b70f31c35ab3dcac27a3335bb2586fdf18455295d84d69dfab"),
         (14598, "6a4eca199fe6faa9f5cb4f4557558406b156cbe4b6211aeaf236720a151f9eb6"),
         (14028, "4f987a30c9ad0676a7586a1fc82725e70762d5bac0b4841232365b79d0c1753a"),
         (12458, "1dbf651dd0aea1f18fed75e747a99f02c56a42bfa5c4cd4e8918a2014cae7359"),

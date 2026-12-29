@@ -61,6 +61,24 @@ def test_per_chat_launch_effort_instructions():
     assert "pass the same value as `thinking`" in desktop
 
 
+def test_architect_implementation_guidance_applies_across_clients():
+    """Check the published instructions, not the quality of a model's plan."""
+    common = role_text("architect").split("In Codex, default to separate ordinary chats")[0]
+    design, recovery = common.split("## Investigate and recover")
+    recovery, execution = recovery.split("## Artifacts and execution")
+    assert "two faithful implementations could disagree on an essential outcome" in design
+    assert "ask focused questions until it is resolved" in design
+    assert "Defer assigning that part" in design
+    assert "constraints and their sources" in recovery
+    assert "revealing case and its original reference through handoffs" in recovery
+    assert "what users or callers should observe" in execution
+    assert "what would still count as failure" in execution
+    assert "ordinary chats and relevant subagents through their leads" in execution
+    assert "personally follow the motivating case through the integrated result" in execution
+    assert "original request, references and explicitly approved scope changes" in execution
+    assert "Claim success only for outcomes you established" in execution
+
+
 def test_architect_decision_review_and_delivery_instructions():
     role = role_text("architect")
     for rule in (

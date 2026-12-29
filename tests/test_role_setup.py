@@ -642,6 +642,7 @@ def test_add_action_preserves_unextended_snapshot(install, tmp_path, role, revis
         ("architect", "f7c8d31", "f5-base"),
         ("architect", "1414cd1", "base"),
         ("architect", "f5acba2", "base"),
+        ("architect", "fdb582f", "base"),
         ("architect", "current", "base"),
         ("architect", "missing", "base"),
         ("teacher", "7f2f28e", "current"),
@@ -706,6 +707,7 @@ def test_builtin_rejects_mixed_or_ambiguous_delivery_before_writes(
         ("architect", "1414cd1"),
         ("architect", "f5acba2"),
         ("architect", "d0e0777"),
+        ("architect", "fdb582f"),
         *((role, "current") for role in ("architect", *SPECIALISTS)),
     ],
 )
@@ -727,6 +729,42 @@ def test_repair_missing_retained_launcher_preserves_prompt(install, tmp_path, ro
     install(*args, "--status")
     assert launcher.read_bytes() == expected
     assert (prompt.read_bytes(), prompt.stat().st_mtime_ns) == before
+
+
+def test_repair_retained_architect_requires_exact_snapshot_and_extras(install, tmp_path):
+    args = ("--scope", "user", "--no-action", "--builtin", "architect", "--name", "design")
+    first, second = tmp_path / "first.md", tmp_path / "second.md"
+    first.write_bytes(b"First.\r\n")
+    second.write_bytes(b"Second.\n")
+    extras = ("--extra-prompt", first, "--extra-prompt", second)
+    install(*args, *extras, "--apply")
+    home = tmp_path / "custom home"
+    prompt = home / "prompts/design.md"
+    launcher = home / "bin/codex-design"
+    expected = launcher.read_bytes()
+    old = (FIXTURES / "role-prompts/architect-fdb582f.txt").read_bytes()
+    snapshot = b"\n\n".join([old, first.read_bytes(), second.read_bytes()])
+    assert prompt.read_bytes() != snapshot
+    prompt.write_bytes(snapshot)
+    install(*args, *extras, "--status")
+    launcher.unlink()
+    for content, options in (
+        (b"!" + snapshot[1:], extras),
+        (snapshot[:-1] + b"!", extras),
+        (snapshot, ()),
+        (snapshot, ("--extra-prompt", second, "--extra-prompt", first)),
+    ):
+        prompt.write_bytes(content)
+        install(*args, *options, "--apply", expected=1)
+        assert not launcher.exists()
+        assert prompt.read_bytes() == content
+
+    prompt.write_bytes(snapshot)
+    before = prompt.stat().st_mtime_ns
+    install(*args, *extras, "--apply")
+    install(*args, *extras, "--status")
+    assert launcher.read_bytes() == expected
+    assert (prompt.read_bytes(), prompt.stat().st_mtime_ns) == (snapshot, before)
 
 
 @pytest.mark.parametrize("change", ["missing-shortcut", "title", "engine", "edited-launcher"])
