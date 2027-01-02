@@ -28,10 +28,17 @@ SPECIALIST_OR_CUSTOM_BASE = "64e3dedf272c732e3323fd49fdbaf7983f6d595885751a0b81d
 # Prompt sizes and digests by Desktop delivery. Match requested extras separately.
 PREVIOUS_RETAINED_PROMPTS = {
     "architect": (
+        (16772, "44df967f200cf1f720fb20dd0f2e50a714f0fd4f172549f64491b90c9b4307e8"),
         (15259, "752aaf1e818f15b70f31c35ab3dcac27a3335bb2586fdf18455295d84d69dfab"),
         (14598, "6a4eca199fe6faa9f5cb4f4557558406b156cbe4b6211aeaf236720a151f9eb6"),
         (14028, "4f987a30c9ad0676a7586a1fc82725e70762d5bac0b4841232365b79d0c1753a"),
         (12458, "1dbf651dd0aea1f18fed75e747a99f02c56a42bfa5c4cd4e8918a2014cae7359"),
+    ),
+    "experimenter": (
+        (6451, "157b77a586b994a34c41efbf271b615d8ccfffe081895dd117205c49d8c46223"),
+    ),
+    "researcher": (
+        (6088, "0e7e0e00724139617260cf82c5e926839cc36885e9876751b9848604f18b18a4"),
     ),
 }
 # These snapshots and LEGACY_PROMPTS replaced the model base.

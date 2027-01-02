@@ -13,6 +13,11 @@ ENV = Path(".codex/environments/environment.toml")
 FIXTURES = Path(__file__).parent / "fixtures"
 BASE_LAUNCHER = FIXTURES / "role-launchers/architect-bc6c6d8.txt"
 SPECIALISTS = ("challenger", "experimenter", "researcher", "teacher")
+RETAINED_74DE249 = (
+    ("architect", "74de249"),
+    ("experimenter", "74de249"),
+    ("researcher", "74de249"),
+)
 F5_BASE = FIXTURES / "role-launchers/base-f5acba2.txt"
 F5_RETAINED = FIXTURES / "role-launchers/retained-f5acba2.txt"
 PRE_EFFORT_BASE = (FIXTURES / "role-launchers/base-d0e0777.txt").read_bytes()
@@ -643,6 +648,7 @@ def test_add_action_preserves_unextended_snapshot(install, tmp_path, role, revis
         ("architect", "1414cd1", "base"),
         ("architect", "f5acba2", "base"),
         ("architect", "fdb582f", "base"),
+        *((role, revision, "base") for role, revision in RETAINED_74DE249),
         ("architect", "current", "base"),
         ("architect", "missing", "base"),
         ("teacher", "7f2f28e", "current"),
@@ -708,6 +714,7 @@ def test_builtin_rejects_mixed_or_ambiguous_delivery_before_writes(
         ("architect", "f5acba2"),
         ("architect", "d0e0777"),
         ("architect", "fdb582f"),
+        *RETAINED_74DE249,
         *((role, "current") for role in ("architect", *SPECIALISTS)),
     ],
 )
@@ -731,8 +738,11 @@ def test_repair_missing_retained_launcher_preserves_prompt(install, tmp_path, ro
     assert (prompt.read_bytes(), prompt.stat().st_mtime_ns) == before
 
 
-def test_repair_retained_architect_requires_exact_snapshot_and_extras(install, tmp_path):
-    args = ("--scope", "user", "--no-action", "--builtin", "architect", "--name", "design")
+@pytest.mark.parametrize("role,revision", [("architect", "fdb582f"), *RETAINED_74DE249])
+def test_repair_retained_role_requires_exact_snapshot_and_extras(
+    install, tmp_path, role, revision
+):
+    args = ("--scope", "user", "--no-action", "--builtin", role, "--name", "design")
     first, second = tmp_path / "first.md", tmp_path / "second.md"
     first.write_bytes(b"First.\r\n")
     second.write_bytes(b"Second.\n")
@@ -742,7 +752,7 @@ def test_repair_retained_architect_requires_exact_snapshot_and_extras(install, t
     prompt = home / "prompts/design.md"
     launcher = home / "bin/codex-design"
     expected = launcher.read_bytes()
-    old = (FIXTURES / "role-prompts/architect-fdb582f.txt").read_bytes()
+    old = (FIXTURES / f"role-prompts/{role}-{revision}.txt").read_bytes()
     snapshot = b"\n\n".join([old, first.read_bytes(), second.read_bytes()])
     assert prompt.read_bytes() != snapshot
     prompt.write_bytes(snapshot)

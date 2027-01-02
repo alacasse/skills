@@ -103,8 +103,7 @@ def test_independent_opinion_and_continuation():
     assert "assess the evidence before reading preferences or prior recommendations" in research
     assert "Disclose any framing already visible" in research
     assert "start from prior findings and their IDs" in research
-    assert "Recheck decisive facts against their sources" in research
-    assert "even when the sources are unchanged" in research
+    assert re.search(r"Reassess [^.]*decisive sources[^.]*even when unchanged", research)
     assert "Cover every requested question" in research
     assert "Distinguish a new priority from new evidence" in research
 

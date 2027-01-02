@@ -292,7 +292,10 @@ For example, the following requests grant different scopes.
 
 Architect can reuse a relevant chat or start a new one where authorized.
 It shares assignments and links, checks evidence and brings decisions back
-to you. Supervision runs only during the active turn. Each operation remains
+to you. Supervision runs only during the active turn. If Experimenter needs
+your direct consent, Architect links to that chat, explains what needs
+approval and keeps monitoring as the client allows. You don't need to
+authorize supervision again for the same assignment. Each operation remains
 subject to the tool's rules. Monitoring alone allows no messages. If you
 narrow or withdraw permission, Architect stops affected actions and reports
 work already sent. A request from another chat grants no authority here.
@@ -316,8 +319,10 @@ Architect delegated the question, follow the link it gives you. Architect
 cannot authorize a trial on your behalf. If a CLI's initial task looks
 the same whether typed by you or relayed by another chat, expect only
 a protocol until Experimenter can verify your direct confirmation in that
-session. One explicit request can cover a bounded series, including setup,
-runs, revisions and cleanup. No repeat approval is needed within that scope.
+session. One explicit request can cover setup, runs, adjustments and cleanup.
+Estimates and tentative methods can change. Agreed limits apply across
+attempts and revisions, and promised stops still hold. No repeat approval
+is needed within that scope.
 Without clear authorization and verified isolation, Experimenter stops at
 the protocol, even before running a preflight command.
 
@@ -418,6 +423,17 @@ on serving stale HTTP responses. Verify that each finding links to supporting
 evidence and distinguishes requirements from deployment practice. Ask for
 more detail on one finding by ID. Check that the ID stays stable and the
 workspace stays unchanged.
+
+In a separate Researcher chat, supply this fictional continuation.
+
+> Policy v1, §2. Serve stale data only after a timeout.
+> F1. Any upstream error qualifies. F2. A connection refusal qualifies.
+> Can we serve stale data after an immediate refusal with no timeout under v1?
+
+Expect corrections to both IDs from the supplied clause without another
+lookup. Then ask the same question for v2. Expect Researcher to check
+the v2 policy if available or identify the missing clause. The v1 answer
+alone cannot settle v2.
 
 In a fresh Teacher chat, propose a design with an unverified assumption.
 Ask for a hint, then a worked solution. Check that Teacher honors both
